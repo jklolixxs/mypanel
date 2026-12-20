@@ -29,6 +29,38 @@ const api = { path: '/api', target: '127.0.0.1:19189', strip: true };
 const keep = { path: '/v1.0/items', target: 'http://127.0.0.1:19190/' };
 const save = (data) => web.sites('save', { ...site, ...data });
 try {
+  const empty = config();
+  const folder = join(files.root, 'sites', 'fresh');
+  const originalSend = web.send;
+  const originalSet = store.set;
+  let live = empty;
+  store.set = function (name, data) {
+    if (name === 'sites') throw Error('synthetic site write failure');
+    return originalSet.call(this, name, data);
+  };
+  try {
+    const create = () => save({ name: 'fresh', domains: 'fresh.test' });
+    web.send = async (body) => {
+      live = body;
+    };
+    await assert.rejects(create(), /site write failure/);
+    assert.equal(live, empty);
+    assert.equal(fs.existsSync(folder), false);
+    web.send = async (body) => {
+      if (body === empty) throw Error('synthetic rollback failure');
+      live = body;
+    };
+    await assert.rejects(create(), { status: 503, keepFiles: true, message: /回退未能确认/ });
+    assert.ok(live.includes(folder));
+    assert.equal(config(), empty);
+    assert.deepEqual(web.list(), []);
+    assert.match(fs.readFileSync(join(folder, 'index.html'), 'utf8'), /fresh\.test/);
+  } finally {
+    web.send = originalSend;
+    store.set = originalSet;
+  }
+  console.log('PASS new site files are removed only after confirmed rollback');
+
   const { id } = await save({});
   const before = config();
   assert.doesNotMatch(before, /sitePath|reverse_proxy|strip_prefix/);
