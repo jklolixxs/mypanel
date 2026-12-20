@@ -185,7 +185,9 @@ def main():
             (stage/name).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             shutil.copy2(SRC/name, stage/name)
         services = sorted(stage.glob('mypanel*.service'))
-        check(len(services)==4 and all(unit.read_text().count('[Service]\n') == 1 for unit in services),
+        check({unit.name for unit in services} == {NAME, 'mypanel-web.service', 'mypanel-edge.service',
+                                                   'mypanel-docker.service', 'mypanel-host.service'}
+              and all(unit.read_text().count('[Service]\n') == 1 for unit in services),
               'expected service definitions')
         for service in services:
             service.write_text(service.read_text().replace(
@@ -214,11 +216,11 @@ def main():
                 webpid = run('systemctl', 'show', '-p', 'MainPID', '--value', 'mypanel-web.service')[0].strip()
                 check(os.stat('/proc/'+webpid+'/ns/net').st_ino == os.stat('/proc/self/ns/net').st_ino,
                       'website service is confined to test network')
-                check(not any((UNIT.parent/('mypanel-'+kind+'.service')).exists() for kind in ('host','docker')),
-                      'privileged managers absent by default')
+                check(not any((UNIT.parent/('mypanel-'+kind+'.service')).exists() for kind in ('host','docker','edge')),
+                      'privileged managers and optional gateway absent by default')
             check(run('systemctl', 'is-enabled', NAME)[0].strip() == 'enabled', 'enabled')
             verified = run('systemd-analyze', '--man=no', 'verify', *(str(SRC/f.name) for f in services))[0]
-            check('mypanel' not in verified.lower(), 'all four unmodified release units verified')
+            check('mypanel' not in verified.lower(), 'all five unmodified release units verified')
             if verified.strip():
                 print('Unrelated systemd diagnostics:', len(verified.splitlines()))
             sign_in(summary)
