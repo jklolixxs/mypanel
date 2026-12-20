@@ -156,3 +156,31 @@ test('MongoDB restore rejects a successful command with no matching collections'
   await assert.rejects(call('restore', { name: 'intended', backup: backup.id }), { status: 422 });
   assert.deepEqual(db.store.get('dbmeta'), []);
 });
+
+test('A failed backup file removal keeps its index entry downloadable for retry', async (t) => {
+  const { db, row, call } = fixture(t, 'mysql');
+  const buf = Buffer.from('SELECT 1;\n');
+  const target = db.saveBackup(row, 'catalog', buf);
+  const other = db.saveBackup(row, 'second', Buffer.from('SELECT 2;\n'));
+  const saved = [other, target];
+  const args = { backup: target.id };
+  const file = join(db.backups, target.id);
+  const failure = Object.assign(Error('read-only volume'), { code: 'EROFS' });
+  const remove = fs.rmSync;
+  const fault = t.mock.method(fs, 'rmSync', (path, opts) => {
+    if (path === file) throw failure;
+    return remove(path, opts);
+  });
+  await assert.rejects(call('deleteBackup', args), (err) => err === failure);
+  fault.mock.restore();
+  assert.deepEqual(db.backupList(), saved);
+  assert.equal((await call('download', args)).data, buf.toString('base64'));
+  const index = t.mock.method(db.store, 'set', () => { throw failure; });
+  await assert.rejects(call('deleteBackup', args), (err) => err === failure);
+  index.mock.restore();
+  assert.deepEqual(db.backupList(), saved);
+  assert.deepEqual(fs.readFileSync(file), buf);
+  await call('deleteBackup', args);
+  assert.deepEqual(db.backupList(), [other]);
+  assert.deepEqual(fs.readdirSync(db.backups), [other.id]);
+});

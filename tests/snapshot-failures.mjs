@@ -152,3 +152,31 @@ for (const failure of ['inventory', 'delete']) {
     assert.deepEqual(store.get('tasks')[0].artifacts, [latest.artifact]);
   });
 }
+
+test('A failed snapshot file removal retains its entry until the next successful rotation', async (t) => {
+  const { tasks, site, store, snapshot } = fixture(t);
+  const other = await snapshot('create');
+  const job = await tasks.handle('save', {
+    kind: 'snapshot', target: site.id, name: 'daily', cycle: 'daily', time: '14:00', keep: 1,
+  });
+  const run = () => tasks.handle('run', { id: job.id });
+  const first = (await run()).artifact;
+  const file = join(tasks.dir, first);
+  const before = fs.readFileSync(file);
+  const remove = fs.rmSync;
+  const fault = t.mock.method(fs, 'rmSync', (path, opts) => {
+    if (path === file) throw Object.assign(Error('read-only volume'), { code: 'EROFS' });
+    return remove(path, opts);
+  });
+  await assert.rejects(run(), { status: 422 });
+  fault.mock.restore();
+  const kept = store.get('tasks')[0].artifacts;
+  assert.equal(kept.length, 2);
+  assert.equal(kept[1], first);
+  const ids = async () => (await snapshot('list')).map((x) => x.id);
+  assert.deepEqual(await ids(), [...kept, other.id]);
+  assert.equal(await snapshot('download', { id: first }), before.toString('base64'));
+  const latest = (await run()).artifact;
+  assert.deepEqual(await ids(), [latest, other.id]);
+  assert.deepEqual(fs.readdirSync(tasks.dir).sort(), [latest, other.id].sort());
+});
