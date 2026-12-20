@@ -59,9 +59,8 @@ def enroll():
     state=lab.checks.sha(factor)
     out=lab.install('reset',terminal=True)
     assert state==lab.checks.sha(factor)
-    code=lab.re.search(r'密码只显示本次，请保存到密码管理器  ([\w-]{32})',out)
-    assert code
-    secret.write_text(json.dumps({'password':code[1]}))
+    code=lab.checks.password_from_summary(out)
+    secret.write_text(json.dumps({'password':code}))
     run(node,'tests/factor-live.mjs','required')
     check(True,'ordinary account reset retains two-step login')
     return state

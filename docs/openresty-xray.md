@@ -1,6 +1,6 @@
-# mypanel 2.1.0 · OpenResty 与 Xray 联动
+# mypanel 2.1.1 · OpenResty 与 Xray 联动
 
-[返回首页](../README.md) · [下载发行包](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0) · [安装与维护](install.md) · [权限与备份](security.md) · [界面预览](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/35-xray.png)
+[返回首页](../README.md) · [下载发行包](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.1) · [安装与维护](install.md) · [权限与备份](security.md) · [界面预览](https://github.com/jklolixxs/mypanel/blob/v2.1.1/preview/35-xray.png)
 
 **操作入口为「网站 → Xray 联动」。** 管理员在服务器上一次性安装依赖、授权专用实例，随后通过浏览器查看状态、填表、校验、确认应用、启停、重启、回滚及查日志。默认关闭。首次应用只保存配置，只有另行确认启动才会占用 TCP 443。
 
@@ -20,7 +20,7 @@
 
 ```text
 管理浏览器
-    └─ HTTPS  管理域名与原随机端口 20000–29999
+    └─ HTTPS  管理域名与管理端口（新装默认 20000–29999）
         └─ OpenResty 管理代理  mypanel.service
             └─ HTTPS over /run/mypanel-gateway/panel.sock
                 └─ Node 面板  路由、会话、CSRF、确认、站点锁、操作审计
@@ -54,7 +54,7 @@ IPv4 TCP 443
 ### 安装或升级面板
 
 1. 先保留独立管理通道并限制防火墙、云安全组的管理来源。备份原面板身份、网站、业务数据和已启用联动的状态目录。管理主机名与业务域名必须不同。确认可以安排管理服务短暂重启。
-2. 新装请按[一键安装](install.md#一键安装)操作，记下脚本显示的安装文件目录。已有 2.0.1 实例按[升级和回退](install.md#升级和回退)升级。以下命令从已核验的 2.1.0 解包目录 `mypanel/` 执行。已运行的安装目录只保留运行文件，不含维护工具和本文。
+2. 新装请按[一键安装](install.md#一键安装)操作，记下脚本显示的安装文件目录。已有 2.1.0 或 2.0.1 实例按[升级和回退](install.md#升级和回退)升级。以下命令从已核验的 2.1.1 解包目录 `mypanel/` 执行。已运行的安装目录只保留运行文件，不含维护工具和本文。
 3. 在目标机核对时钟、程序版本与端口。以下是只读检查，`ss` 的进程和地址输出只供本机查看。实际提交前面板会再次检查冲突。管理端口、业务 443、两个回环端口和可选网站端口必须互不相同。
 
 ```bash
@@ -283,7 +283,7 @@ sudo bash /opt/mypanel/app/install disable-edge
 sudo bash /opt/mypanel/app/install status
 ```
 
-**程序回退** 回退至 2.0.1 等不识别联动的版本前，先停用联动，再移除所有仅本机网站的配置，包括已停用的网站。保留站点文件和备份。旧版不能表达仅回环监听，2.1.0 会阻止不兼容的回退。使用保留的 2.1.0 解包目录执行 `sudo bash install rollback`。另见[升级和回退](install.md#升级和回退)。
+**程序回退** 回退至 2.0.1 等不识别联动的版本前，先停用联动，再移除所有仅本机网站的配置，包括已停用的网站。保留站点文件和备份。旧版不能表达仅回环监听，2.1.1 会阻止不兼容的回退。使用保留的 2.1.1 解包目录执行 `sudo bash install rollback`。另见[升级和回退](install.md#升级和回退)。
 
 **备份范围** `install backup` 只处理面板身份和管理证书。请在维护窗口停止写入，按[一致性备份](security.md#备份范围)保存面板数据，同时保全 systemd 状态目录的实际内容和授权文件。Debian 12 上 `/var/lib/mypanel-edge` 指向 `/var/lib/private/mypanel-edge`，只保存链接不能恢复私钥。备份需加密、限权并试还原。普通卸载保留数据和授权，复装可能按原运行意图恢复。确认清除会移除联动私有状态，不卸载 `/usr/local` 下的依赖程序。
 
@@ -352,4 +352,4 @@ MP_ENGINE=all node tests/edge-browser.cjs
 | [mypanel-edge.service](../mypanel-edge.service)、[mypanel.service](../mypanel.service)、[mypanel-web.service](../mypanel-web.service) | 服务账户、监听范围、目录和套接字隔离 |
 | [install](../install)、[cli.mjs](../cli.mjs)、[lifecycle.mjs](../lifecycle.mjs)、[lib/release.mjs](../lib/release.mjs)、[SHA256SUMS](../SHA256SUMS) | 授权开关、启动检查、旧版本兼容性、安装清单 |
 | [tools/edge-deps.py](../tools/edge-deps.py)、[tests/bundle.py](../tests/bundle.py)、[tests/release-check.py](../tests/release-check.py) | 依赖下载验证、离线打包、发行一致性检查 |
-| [测试夹具](../tests/edge-fixture.mjs)、上表测试脚本、[界面预览](https://github.com/jklolixxs/mypanel/tree/v2.1.0/preview) | 临时数据、故障演练、浏览器、Linux 集成测试及界面示例 |
+| [测试夹具](../tests/edge-fixture.mjs)、上表测试脚本、[界面预览](https://github.com/jklolixxs/mypanel/tree/v2.1.1/preview) | 临时数据、故障演练、浏览器、Linux 集成测试及界面示例 |

@@ -41,11 +41,12 @@ async function main() {
       secure('/private', 0o700, 0),
     'root ownership and restricted modes'
   );
+  const v6 = c.listen === 'ipv6';
   check(
-    cmd('ss', '-H', '-lnt4p')
+    cmd('ss', '-H', v6 ? '-lnt6p' : '-lnt4p')
       .split('\n')
-      .some((line) => line.split(/\s+/)[3] === '0.0.0.0:' + c.port && line.includes('pid=' + pid + ',')),
-    'wildcard IPv4 listening socket owned by service'
+      .some((line) => line.split(/\s+/)[3] === (v6 ? '[::]:' : '0.0.0.0:') + c.port && line.includes('pid=' + pid + ',')),
+    'wildcard ' + c.listen.toUpperCase() + ' listening socket owned by service'
   );
   check(await healthy(c, 5), 'loopback certificate and health');
   const request = client(c);

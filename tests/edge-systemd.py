@@ -32,7 +32,7 @@ def install(*args, **opts):
 
 
 out = install('--host', 'panel.test', terminal=True)
-password = re.search(r'密码只显示本次，请保存到密码管理器  ([\w-]{32})', out)[1]
+password = checks.password_from_summary(out)
 c = checks.cfg()
 url = '/' + c['entry'] + '/'
 origin = 'https://127.0.0.1:' + str(c['port'])
@@ -101,6 +101,17 @@ status('disabled')
 install('enable-edge')
 install('enable-edge')
 assert Path('/var/lib/mypanel-edge').resolve() == Path('/var/lib/private/mypanel-edge')
+install('listen-ip', 'ipv6', terminal=True)
+v6 = http.client.HTTPSConnection('::1', c['port'], timeout=10,
+                                  context=ssl.create_default_context(cafile=str(root/'etc/server.crt')))
+try:
+    v6.request('GET', url+'health')
+    reply = v6.getresponse()
+    check(reply.status == 204 and reply.getheader('X-Mypanel-Gateway') == 'openresty',
+          'IPv6-only management via OpenResty')
+finally:
+    v6.close()
+install('listen-ip', 'ipv4', terminal=True)
 login()
 state = status('empty')
 assert state['panelProxy']

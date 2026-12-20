@@ -72,12 +72,20 @@ def cfg():
     return json.loads(PANEL.read_text())
 
 
+def password_from_summary(summary):
+    # Keep the legacy label for the v2.0.1 and v2.1.0 upgrade fixtures.
+    match = re.search(r'(?:面板密码|密码只显示本次，请保存到密码管理器)  ([\w-]{32})', summary)
+    if not match:
+        raise RuntimeError('Missing one-time terminal password')
+    return match[1]
+
+
 def sign_in(summary):
     c = cfg()
-    pw = re.search(r'密码只显示本次，请保存到密码管理器  ([\w-]{32})', summary)
-    check(pw and c['entry'] in summary and c['auth']['user'] in summary and
+    pw = password_from_summary(summary)
+    check(c['entry'] in summary and c['auth']['user'] in summary and
           str(c['port']) in summary, 'one-time terminal summary')
-    SECRETS.extend([pw[1], c['entry'], c['auth']['user'], c['auth']['digest']])
+    SECRETS.extend([pw, c['entry'], c['auth']['user'], c['auth']['digest']])
     context = ssl.create_default_context(cafile=str(ROOT/'etc/server.crt'))
     base = '/'+c['entry']+'/api/'
     conn = http.client.HTTPSConnection('127.0.0.1', c['port'], context=context, timeout=30)
@@ -90,7 +98,7 @@ def sign_in(summary):
         return res, res.read()
 
     try:
-        res, _ = request('POST', 'login', {'user': c['auth']['user'], 'password': pw[1]})
+        res, _ = request('POST', 'login', {'user': c['auth']['user'], 'password': pw})
         check(res.status == 200, 'real service login')
         headers['Cookie'] = res.getheader('Set-Cookie').split(';')[0]
         SECRETS.append(headers['Cookie'].split('=')[1])

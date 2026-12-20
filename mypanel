@@ -1,0 +1,156 @@
+#!/bin/bash
+# Public mypanel launcher. Keep all secrets and operations in the verified controller.
+set +x
+set -euo pipefail
+umask 077
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+unset CDPATH BASH_ENV ENV
+version='2.1.1'
+controller=/opt/mypanel/app/install
+
+usage() {
+  case ${1:-} in
+    update) cat <<'HELP'
+用法  mypanel update <项目> [值]
+
+  host [地址]      更换管理域名或 IP，并重签证书
+  port [端口]      修改管理端口，范围 1024–65535
+  username [账号]  更换账号，保留密码
+  password         隐藏输入新密码，保留账号。请勿将密码写进命令
+  ips IP [IP …]    仅允许列出的管理来源 IP 和本机回环地址
+
+设置变更会重启面板及关联服务。改端口前，请先放行管理来源。
+HELP
+    ;;
+    reset) cat <<'HELP'
+用法  mypanel reset <项目>
+
+  account   重新生成账号和密码，保留两步验证
+  password  重新生成密码，保留账号
+  mfa       重置账号和密码，并解除验证器绑定
+  domain    将管理地址改为本机回环地址并重签证书
+  entrance  生成新的随机登录路径，旧路径立即失效
+  https     重签自签证书，保留 HTTPS
+  ips       清除面板来源 IP 限制，不修改防火墙
+
+账号、密码和入口信息只在交互终端显示。执行前请保留 SSH 连接。
+HELP
+    ;;
+    listen-ip) cat <<'HELP'
+用法  mypanel listen-ip [ipv4|ipv6] [域名或 IP]
+不带参数查看监听模式。切换协议时请先核对防火墙和域名解析。
+  mypanel listen-ip ipv4 192.0.2.10
+  mypanel listen-ip ipv6 2001:db8::10
+HELP
+    ;;
+    status|start|stop|restart) cat <<'HELP'
+用法  mypanel status|start|stop|restart [all|core|web|docker|host|edge]
+默认操作整组服务。网站、Docker 管理、主机管理及联动由 systemd 关联。
+停止或重启 core 也会影响关联服务。单项操作不会启用未授权的组件。
+HELP
+    ;;
+    '') cat <<HELP
+mypanel v$version  ·  服务器管理
+用法  mypanel <命令> [参数]     详细用法  mypanel help <命令>
+
+  服务管理
+    status              查看面板和关联服务状态
+    start | stop        启动或停止服务
+    restart             重启服务
+    version             查看版本
+
+  登录与设置
+    user-info           查看登录地址、账号和证书指纹
+    update              修改地址、端口、账号、密码或来源 IP
+    reset               重置账号、密码、入口、证书或两步验证
+    listen-ip           查看或切换 IPv4 / IPv6 监听
+    renew [--host 地址] 重签证书，可同时更换访问地址
+
+  备份与维护
+    backup | restore    备份或恢复面板身份与证书
+    rollback            回退上一个程序版本
+    uninstall           卸载面板，保留配置与数据
+    enable-<组件>       启用 docker、host 或 edge 管理
+    disable-<组件>      关闭对应管理授权
+
+示例  mypanel status    mypanel update port    mypanel help reset
+管理操作需要 root 权限。普通用户请在命令前加 sudo。
+HELP
+    ;;
+    user-info) echo 'mypanel user-info   在可信终端查看登录地址、账号和证书。忘记密码请用 mypanel reset password。' ;;
+    backup|restore) echo "mypanel $1   只处理面板身份和证书，不含网站或数据库。恢复会重启服务。" ;;
+    rollback) echo 'mypanel rollback   切回上一个程序版本，保留当前业务数据。' ;;
+    uninstall) echo 'mypanel uninstall   停止面板和关联服务并移除快捷命令，保留配置与数据。' ;;
+    renew) echo 'mypanel renew [--host 地址]   重签证书，可同时修改访问主机。' ;;
+    version) echo 'mypanel version   查看版本。' ;;
+    enable-docker|disable-docker|enable-host|disable-host|enable-edge|disable-edge) echo "mypanel $1   修改对应组件的管理授权。" ;;
+    *) echo '未知命令，请运行 mypanel help。' >&2; return 2 ;;
+  esac
+}
+
+case ${1:-} in
+  ''|help|-h|--help) usage "${2:-}"; exit ;;
+  version|-v|--version) echo "mypanel v$version"; exit ;;
+esac
+if [[ ${2:-} == --help || ${2:-} == -h || ${2:-} == help ]]; then usage "$1"; exit; fi
+if [[ $1 == update || $1 == reset ]] && (( $# == 1 )); then usage "$1"; exit; fi
+(( EUID == 0 )) || { echo '请使用 sudo mypanel 执行管理操作。' >&2; exit 1; }
+[[ -f $controller && ! -L $controller ]] || { echo '未找到已安装的 mypanel。' >&2; exit 1; }
+
+confirm() {
+  local reply
+  [[ -t 0 && -t 1 ]] || { echo '请在交互式终端中确认。' >&2; exit 1; }
+  read -r -p "$1 [y/N] " reply || exit 1
+  [[ $reply == y || $reply == Y ]] || { echo '已取消。'; exit 1; }
+}
+
+case "$1" in
+  status|start|stop|restart)
+    (( $# <= 2 )) || { usage "$1" >&2; exit 2; }
+    set -- service "$1" "${2:-all}" ;;
+  user-info)
+    (( $# == 1 )) || exit 2
+    [[ -t 1 ]] || { echo '请在可信终端查看登录资料。' >&2; exit 1; }
+    set -- status ;;
+  update)
+    case "$2" in
+      host|port|username)
+        if (( $# == 2 )); then
+          [[ -t 0 && -t 1 ]] || exit 1
+          case $2 in
+            host) prompt='新的管理域名或 IP' ;;
+            port) prompt='新的管理端口 (1024–65535)' ;;
+            username) prompt='新账号 (4–32 位字母、数字、下划线或短横线)' ;;
+          esac
+          read -r -p "$prompt > " value || exit 1
+          set -- update "$2" "$value"
+        fi
+        (( $# == 3 )) || exit 2
+        if [[ $2 == host ]]; then set -- renew --host "$3"; fi ;;
+      password) (( $# == 2 )) || { echo '密码只能在终端中隐藏输入。' >&2; exit 2; } ;;
+      ips) (( $# >= 3 )) || { usage update >&2; exit 2; } ;;
+      *) usage update >&2; exit 2 ;;
+    esac ;;
+  reset)
+    (( $# == 2 )) || { usage reset >&2; exit 2; }
+    case "$2" in
+      account) set -- reset ;;
+      password|entrance|domain) set -- update "$2"-reset ;;
+      mfa) confirm '将重置账号、密码并解除两步验证，继续吗？'; set -- reset --clear-totp ;;
+      https) set -- renew ;;
+      ips) confirm '将移除面板来源 IP 限制，请确认已限制防火墙。继续吗？'; set -- update ips-reset ;;
+      *) usage reset >&2; exit 2 ;;
+    esac ;;
+  listen-ip|renew) ;;
+  uninstall|restore|rollback)
+    (( $# == 1 )) || exit 2
+    case $1 in
+      uninstall) confirm '将停止面板及关联服务并卸载程序，保留配置和数据。继续吗？' ;;
+      restore) confirm '将恢复备份时的账号、密码、地址和证书并重启，继续吗？' ;;
+      rollback) confirm '将回退程序版本并重启，继续吗？' ;;
+    esac ;;
+  backup|enable-docker|disable-docker|enable-host|disable-host|enable-edge|disable-edge)
+    (( $# == 1 )) || exit 2 ;;
+  *) echo '未知命令，请运行 mypanel help。' >&2; exit 2 ;;
+esac
+exec /bin/bash "$controller" "$@"

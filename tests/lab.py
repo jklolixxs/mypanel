@@ -4,7 +4,6 @@ import importlib.util
 import os
 import sys
 import json
-import re
 import socket
 import subprocess
 import time
@@ -24,9 +23,9 @@ def install(*args, **opts):
     return out
 def save(summary):
     c = checks.cfg()
-    code = re.search(r'密码只显示本次，请保存到密码管理器  ([\w-]{32})', summary)
+    code = checks.password_from_summary(summary)
     checks.sign_in(summary)
-    data = dict(user=c['auth']['user'], password=code[1], port=c['port'], entry=c['entry'])
+    data = dict(user=c['auth']['user'], password=code, port=c['port'], entry=c['entry'])
     secret.write_text(json.dumps(data))
     secret.chmod(0o600)
 def enable():
@@ -37,7 +36,7 @@ def verify():
     c = checks.cfg()
     data = json.loads(secret.read_text())
     assert c['entry']==data['entry'] and c['auth']['user']==data['user'] and c['port']==data['port']
-    msg="密码只显示本次，请保存到密码管理器  "+data['password']+" "+c['entry']+" "+c['auth']['user']+" "+str(c['port'])
+    msg="面板密码  "+data['password']+" "+c['entry']+" "+c['auth']['user']+" "+str(c['port'])
     checks.sign_in(msg)
     print('PASS unchanged address and credentials', flush=True)
 if __name__=='__main__':

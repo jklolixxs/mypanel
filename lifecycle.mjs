@@ -4,10 +4,15 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { get } from 'node:https';
+import { isIP } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
   credentials,
-  hostName,
+  managementHost,
+  allowedIPs,
+  loopback,
+  validUsername,
+  validPort,
   freePort,
   readConfig,
   writeConfig,
@@ -38,6 +43,7 @@ export function releaseFiles(dir) {
   let base = version2(dir) ? files : original;
   if (dir !== source && version2(dir)) {
     const extensions = [
+      'mypanel',
       'mypanel-edge.service',
       'lib/edge.mjs',
       'lib/edge-api.mjs',
@@ -107,7 +113,7 @@ export async function healthy(c, attempts = 40, gateway) {
     const ok = await new Promise((resolve) => {
       const req = get(
         {
-          hostname: '127.0.0.1',
+          hostname: loopback(c.listen),
           port: c.port,
           path: '/' + c.entry + '/health',
           agent: false,
@@ -176,13 +182,46 @@ export function parse(args) {
     'rollback',
   ];
   if (action === 'reset' && rest.length === 1 && rest[0] === '--clear-totp') return { action, clearTotp: true };
+  if (action === '--bootstrap' && rest.length === 2 && rest[0] === '--host')
+    return { ...parse(rest), bootstrap: true };
+  if (action === 'service') {
+    const [op, target] = rest;
+    requireThat(rest.length === 2 && ['start', 'stop', 'restart', 'status'].includes(op) &&
+      ['all', 'core', 'web', 'host', 'docker', 'edge'].includes(target), '请运行 mypanel help status 查看服务命令。');
+    return { action, op, target };
+  }
+  if (action === 'listen-ip') {
+    if (!rest.length) return { action };
+    requireThat(rest.length <= 2 && ['ipv4', 'ipv6'].includes(rest[0]), '请运行 mypanel help listen-ip。');
+    return { action: 'update', field: 'listen', value: rest[0],
+      host: rest.length === 2 ? managementHost(rest[1]) : undefined };
+  }
+  if (action === 'update') {
+    const [field, value] = rest;
+    if (field === 'ips' && rest.length >= 2) return { action, field, value: allowedIPs(rest.slice(1)) };
+    if (field === 'username' && rest.length === 2) {
+      requireThat(validUsername(value), '账号须为 4–32 位字母、数字、下划线或短横线。');
+      return { action, field, value };
+    }
+    if (field === 'port' && rest.length === 2) {
+      requireThat(/^[1-9]\d{3,4}$/.test(value) && validPort(Number(value)), '管理端口范围为 1024–65535。');
+      return { action, field, value: Number(value) };
+    }
+    requireThat(rest.length === 1 && ['password', 'password-reset', 'domain-reset', 'entrance-reset', 'ips-reset'].includes(field),
+      '参数错误。请运行 mypanel help update 或 mypanel help reset。');
+    return { action, field };
+  }
   if (action === 'purge') {
     requireThat(
       rest.length === 1 && rest[0] === '--confirm-delete-mypanel',
       '清除必须显式传入 --confirm-delete-mypanel。',
     );
   } else if (['install', '--dry-run', 'renew'].includes(action)) {
-    if (rest.length === 2 && rest[0] === '--host') return { action, host: hostName(rest[1]) };
+    if (rest.length === 2 && rest[0] === '--host') {
+      const host = managementHost(rest[1]);
+      requireThat(action === 'renew' || isIP(host) !== 6, '新装请先使用 IPv4 或域名，之后可用 mypanel listen-ip ipv6。');
+      return { action, host };
+    }
     requireThat(!rest.length, '请使用 --host 单个主机名或 IPv4。');
   } else requireThat(basic.includes(action) && !rest.length, '参数错误，运行 bash install --help。');
   return { action };
@@ -235,7 +274,7 @@ export class Lifecycle {
     fs.unlinkSync(pending);
     drop(tx);
   }
-  async run({ action, host, clearTotp = false }, tty = false, signal) {
+  async run({ action, host, clearTotp = false, field, value, op, target }, tty = false, signal) {
     const checkpoint = async () => {
       await new Promise((resolve) => setImmediate(resolve));
       requireThat(!signal?.aborted, '收到中断，已取消本次切换。');
@@ -248,6 +287,7 @@ export class Lifecycle {
       };
     requireThat(!clearTotp || action === 'reset', '仅可在重置账号时解除动态码。');
     requireThat(action !== 'reset' || tty, '重置需要可信终端，不允许重定向。');
+    requireThat(action !== 'update' || tty, '更改登录设置需要可信终端，不允许重定向。');
     if (exists(root)) {
       os.checkRoot(root, priv);
       requireThat(exists(marker) && json(marker).format === 1, '拒绝接管已有目录。');
@@ -256,7 +296,14 @@ export class Lifecycle {
     const fresh = !exists(root),
       installed = exists(app);
     requireThat(!fresh || action === 'install', '未安装 mypanel。');
-    await os.preflight(fresh, installed, app);
+    await os.preflight(fresh, installed, app, action);
+    if (action === 'service' || action === 'listen-ip') {
+      requireThat(installed, '请先重新安装。');
+      const config = readConfig(etc);
+      if (action === 'listen-ip')
+        return { message: '面板监听  ' + (config.listen === 'ipv6' ? 'IPv6  [::]' : 'IPv4  0.0.0.0') + ':' + config.port };
+      return os.serviceControl(op, target, config);
+    }
     if (action === 'status' || (action === 'install' && installed)) {
       const c = readConfig(etc);
       requireThat(!host || c.host === host, '已有配置。变更访问主机请使用 renew --host。');
@@ -311,6 +358,7 @@ export class Lifecycle {
       upgrade: ['app', 'previous'],
       rollback: ['app', 'previous'],
       reset: ['etc'],
+      update: ['etc'],
       renew: ['etc'],
       restore: ['etc'],
       backup: ['backup'],
@@ -357,7 +405,7 @@ export class Lifecycle {
           const target = next('etc');
           if (fresh) {
             mkdir(target);
-            c = { host: host ?? '127.0.0.1', port: await freePort(), entry: token(24) };
+            c = { host: host ?? '127.0.0.1', port: await freePort(), entry: token(24), listen: 'ipv4', ips: [] };
           } else {
             const prior = action === 'restore' ? this.backup : etc;
             copy(prior, target, configurationFiles(prior));
@@ -368,9 +416,33 @@ export class Lifecycle {
             password = generated.password;
             c.auth = generated.auth;
           }
-          if (fresh || action === 'renew') {
+          if (action === 'update') {
+            if (field === 'username') c.auth.user = value;
+            if (field === 'password' || field === 'password-reset') {
+              const generated = await credentials(field === 'password' ? await os.promptPassword() : undefined);
+              if (field === 'password-reset') password = generated.password;
+              c.auth = { ...generated.auth, user: c.auth.user };
+            }
+            if (field === 'entrance-reset') c.entry = token(24);
+            if (field === 'port') {
+              if (value !== c.port) await os.checkPort?.(value, c.listen);
+              c.port = value;
+            }
+            if (field === 'ips') c.ips = value;
+            if (field === 'ips-reset') c.ips = [];
+            if (field === 'domain-reset') c.host = loopback(c.listen);
+            if (field === 'listen') {
+              if (!host && c.host === loopback(c.listen)) c.host = loopback(value);
+              c.listen = value;
+            }
+            requireThat(!c.ips.length || c.ips.some((ip) => isIP(ip) === (c.listen === 'ipv6' ? 6 : 4)),
+              '来源 IP 列表须包含与监听协议匹配的地址。');
+          }
+          if (fresh || action === 'renew' || field === 'listen' || field === 'domain-reset') {
             c.host = host ?? c.host;
-            issue(target, c.host);
+            requireThat(!isIP(c.host) || isIP(c.host) === (c.listen === 'ipv6' ? 6 : 4),
+              '请在 mypanel listen-ip ipv4 或 ipv6 后指定对应的 IP 地址或管理域名。');
+            issue(target, c.host, c.listen);
           }
           writeConfig(target, c);
           c = readConfig(target);
@@ -388,8 +460,11 @@ export class Lifecycle {
         requireThat(!exists(join(priv, 'enabled-edge')), '目标版本不支持联动，请先停用联动再回退。');
         await os.checkLegacySites?.();
       }
-      if (['renew', 'restore'].includes(action) && plan.state?.active && exists(join(priv, 'enabled-edge')))
+      if (['renew', 'restore', 'update'].includes(action) && plan.state?.active && exists(join(priv, 'enabled-edge')))
         await os.checkPanelAddress?.(c);
+      if (['rollback', 'upgrade', 'install'].includes(action) && !exists(join(next('app'), 'mypanel')))
+        requireThat(c.listen === 'ipv4' && !c.ips.length && c.port >= 20000 && c.port < 30000 && c.auth.user.length === 16,
+          '目标版本不兼容当前监听、来源限制、端口或账号。请先核对回退文档，原服务保持不变。');
       await checkpoint();
       if (!fresh) record(tx, 'pending', plan);
       if (fresh) await os.createUser();

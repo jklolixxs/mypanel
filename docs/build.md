@@ -25,8 +25,8 @@ bash -n install
 shellcheck install
 bash install --dry-run --host panel.example.org
 
-python3 -I tests/bundle.py ../mypanel-v2.1.0-source.tar.gz
-python3 -I tests/bundle.py ../mypanel-v2.1.0-linux-x64.tar.gz \
+python3 -I tests/bundle.py ../mypanel-v2.1.1-source.tar.gz
+python3 -I tests/bundle.py ../mypanel-v2.1.1-linux-x64.tar.gz \
   --runtime /path/to/node-v24.24.0-linux-x64.tar.xz \
   --caddy /path/to/caddy_2.11.9_linux_amd64.tar.gz
 ```
@@ -45,9 +45,15 @@ python3 -I tests/bundle.py ../mypanel-v2.1.0-linux-x64.tar.gz \
 
 ```bash
 bash -n install.sh
-shellcheck install.sh
+bash -n mypanel
+shellcheck -x install install.sh mypanel tests/bootstrap.sh
+bash tests/bootstrap.sh
 bash install.sh --dry-run --host panel.example.org
 ```
+
+`tests/bootstrap.sh` 从 Git 检出目录运行，模拟多网卡、SSH、无地址、手动填写及误输入的情况。只读取安装脚本定义。发行包内不包含下载脚本。
+
+在全新、可丢弃、无默认路由的 Debian 12 测试虚拟机中，主机名设为 `mypanel-cli-lab`，以 root 从解包的 Linux x64 目录执行 `python3 -I -B tests/cli-systemd.py --isolated`。该脚本会真实安装、修改认证设置、切换 IPv4 和 IPv6、回退配置并卸载测试实例。请勿在业务主机执行。
 
 ## 本机回归
 
@@ -108,7 +114,7 @@ sudo unshare --net python3 -I tests/systemd.py --isolated --bench
 在解压后的源码根目录执行。`--compare-tree` 要求这是同一份未经改动的源码。若只需要对比两种包装，可以省略该参数。
 
 ```bash
-python3 -I tests/release-check.py ../mypanel-v2.1.0-source.tar.gz ../mypanel-v2.1.0-linux-x64.tar.gz --compare-tree
+python3 -I tests/release-check.py ../mypanel-v2.1.1-source.tar.gz ../mypanel-v2.1.1-linux-x64.tar.gz --compare-tree
 ```
 
 检查器不执行包内文件，逐一核对旁边的 `.sha256`、成员类型和权限、安装清单、运行时格式、单元路径和本地文档链接。再对照两份包的全部同名文件，仅允许服务路径和清单不同。额外检查已知开发目录、本机路径、私钥文本和内嵌凭据的常见格式。此检查不能替代发布来源核验、人工复核和备份。

@@ -1,6 +1,6 @@
-# 安装与维护 mypanel 2.1.0
+# 安装与维护 mypanel 2.1.1
 
-[下载发行包](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0) · [VPS 快速安装](../README.md#快速安装) · [操作手册](guide.md) · [安全与备份](security.md)
+[下载发行包](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.1) · [VPS 快速安装](../README.md#快速安装) · [命令行工具](cli.md) · [操作手册](guide.md) · [安全与备份](security.md)
 
 **公网风险**  服务从首次启动就监听 `0.0.0.0`。请先在安全组和主机防火墙收紧入站规则，保留现有 SSH 通道，安装后仅对可信管理来源放行选中的单个 TCP 端口。脚本不会修改防火墙、现有站点或 Docker。随机入口和端口不能替代身份验证及访问控制。
 
@@ -14,9 +14,21 @@ bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/
 
 [查看脚本原文](https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh) · [查看提交历史](https://github.com/jklolixxs/mypanel/commits/main/install.sh)
 
-1. 按提示输入管理域名或单个 IPv4 地址，省略 `https://`、端口和路径。域名须指向这台服务器。
-2. 脚本在主目录下创建私有目录，下载 v2.1.0 Linux x64 发行包，核对固定的 SHA-256 后解包。预检通过才会调用包内的 `install`。请记下终端显示的目录，后续使用可选工具时进入其中的 `mypanel/`。
+1. **直接回车使用显示的本机 IPv4**，或输入浏览器能访问的域名或 IPv4，去掉协议、端口和路径。请勿输入字面值 `IPv4`。如果没有可用的默认地址，必须手动填写。
+2. 脚本在主目录下创建私有目录，下载 v2.1.1 Linux x64 发行包，核对固定的 SHA-256 后解包。预检通过才会调用包内的 `install`。请记下终端显示的目录，后续使用可选工具时进入其中的 `mypanel/`。
 3. 保存终端显示的完整 HTTPS 地址、账号、一次性密码和证书指纹。通过 SSH [核对指纹](#证书信任)后再登录，保留随机路径和末尾斜线。请勿重定向输出或公开终端截图。
+
+脚本优先选择 SSH 连接在服务器一侧使用的本机 IPv4，再查询路由选择的源地址，最后检查其他网卡。地址检测仅使用本机信息。只有内网地址的云服务器，可能需要手动输入已映射的公网 IPv4 或域名。管理地址用于登录 URL、证书和主机名校验，不改变监听范围。
+
+安装完成时会看到如下三行。下面是示例，请使用终端实际显示的值。
+
+```text
+面板地址  https://192.0.2.10:26888/随机入口/
+面板账号  <安装时生成>
+面板密码  <仅显示一次>
+```
+
+登录信息填错时，使用 `sudo mypanel update host` 修正地址，无需重新安装。运行 `mypanel help` 查看[完整命令手册](cli.md)。
 
 如果已有 `/opt/mypanel`，一键安装会停止。已有实例请看[升级和回退](#升级和回退)。Docker 管理、主机管理及 OpenResty 与 Xray 联动均需[另行启用](#启用管理功能)。
 
@@ -33,10 +45,10 @@ cat install.sh
 
 ## 安装到目标 Linux 主机
 
-手动或离线安装推荐使用 `mypanel-v2.1.0-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
+手动或离线安装推荐使用 `mypanel-v2.1.1-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
 
 - 基本依赖包括运行中的 systemd 247+、Bash、OpenSSL 3、GNU coreutils、grep、flock、getent、系统用户管理工具、`/usr/sbin/nologin` 和可信、可执行的 `/opt`。
-- `mypanel-v2.1.0-source.tar.gz` 不带 Linux 运行时。使用源码安装时需系统提供 `/usr/bin/node` 22.18 或更高版本。网站管理需要兼容的 `/usr/bin/caddy`，建议与离线包使用同一版本。缺少 Caddy 时源码版不启用网站服务。
+- `mypanel-v2.1.1-source.tar.gz` 不带 Linux 运行时。使用源码安装时需系统提供 `/usr/bin/node` 22.18 或更高版本。网站管理需要兼容的 `/usr/bin/caddy`，建议与离线包使用同一版本。缺少 Caddy 时源码版不启用网站服务。
 - 新装默认启动 HTTPS 管理服务和独立的网站服务。没有站点时 Caddy 只监听本机 Unix 套接字。脚本不会自动安装 Docker，也不接管已有网站、数据库或 Web 服务。升级 v1 请直接查看[升级和回退](#升级和回退)。
 
 1. 使用可信渠道传输压缩包和摘要，在管理员独占的新目录核对摘要。将摘要与另一个可信来源的发布值比对，同一来源的摘要只能检出文件损坏。
@@ -44,8 +56,8 @@ cat install.sh
 
 ```bash
 set -e
-sha256sum -c mypanel-v2.1.0-linux-x64.tar.gz.sha256
-tar -xzf mypanel-v2.1.0-linux-x64.tar.gz
+sha256sum -c mypanel-v2.1.1-linux-x64.tar.gz.sha256
+tar -xzf mypanel-v2.1.1-linux-x64.tar.gz
 cd mypanel
 bash install --dry-run --host panel.example.org
 sudo bash install --host panel.example.org
@@ -53,10 +65,10 @@ sudo bash install --host panel.example.org
 
 任何一步失败都应停止。安装包及解包目录必须禁止其他用户写入。dry-run 检查文件、参数及运行时，实际安装还会校验系统、权限、同名资源、端口和服务。可用 `bash install --help` 查看选项。
 
-3. 在可信、未录屏和未开启终端日志的交互终端查看完整 HTTPS 地址、端口、入口、账号、一次性密码、证书指纹和有效期。立刻把凭据保存到密码管理器。不要用 tee、脚本跟踪、进程参数或命令历史传入密码。管道或重定向安装不会打印访问参数，之后须在交互终端执行 `reset`。
+3. 在可信、未录屏和未开启终端日志的交互终端查看完整 HTTPS 地址、账号、一次性密码和证书指纹。证书有效期可用 `sudo mypanel user-info` 查看。立刻把凭据保存到密码管理器。不要用 tee、脚本跟踪、进程参数或命令历史传入密码。管道或重定向安装不会打印访问参数，之后须在交互终端执行 `sudo mypanel reset account`。
 4. 核对证书后，用浏览器打开摘要中的完整地址，保留随机路径和末尾斜线。根路径、未知主机和错误路径返回空 404。仅支持 HTTPS，明文连接会被拒绝。首次进入查看安全引导，确认防火墙和证书。登录后按 `Ctrl+K` 或点击放大镜[查找功能或资源](guide.md#快速查找)，离开时退出登录。
 
-省略 `--host` 时摘要使用 `127.0.0.1`，适合服务器本地访问。可通过同端口的安全隧道使用此地址。仍监听全部 IPv4。直接远程访问前要用 `renew --host` 写入真实管理地址，再核对新指纹。只接受本机地址、localhost 和配置的访问主机及实际端口。不要与不受信任的其他 HTTPS 应用共用同一主机名。
+手动执行包内的 `bash install` 并省略 `--host` 时，摘要使用 `127.0.0.1`，适合服务器本地访问。可通过同端口的安全隧道使用此地址。仍监听全部 IPv4。直接远程访问前要用 `renew --host` 写入真实管理地址，再核对新指纹。只接受本机地址、localhost 和配置的访问主机及实际端口。不要与不受信任的其他 HTTPS 应用共用同一主机名。
 
 ## 启用管理功能
 
@@ -87,12 +99,12 @@ Docker 需要 `/usr/bin/docker`、`/var/run/docker.sock`。编排需要 `docker 
 ## 日常操作
 
 ```bash
-sudo bash /opt/mypanel/app/install status
-sudo systemctl restart mypanel.service
-sudo bash /opt/mypanel/app/install status
+mypanel help
+sudo mypanel status
+sudo mypanel user-info
 ```
 
-交互式 `status` 显示地址、账号和证书信息，不会重显密码。若未运行或已保留卸载，状态返回 2。使用原包重复安装时会检查现有实例，不会重新生成配置或升级程序。
+`mypanel status` 查看服务状态，`mypanel user-info` 在可信终端显示地址、账号和证书信息。两者均不会重新显示密码。详见[命令行工具](cli.md)。下表中的原始安装器命令在已有实例中仍然可用，旧版可直接按表操作。
 
 |操作|在可信终端执行|效果|
 |---|---|---|
@@ -121,9 +133,19 @@ sudo bash /opt/mypanel/app/install status
 
 ### 升级和回退
 
-支持从 mypanel 2.0.1、2.0.0 或 v1 升级。保留原始安装包，完成面板及业务备份，在全新目录解压和校验 2.1.0 包。不要手动覆盖 `app`，也不要从已安装目录运行 upgrade。
+**从 v2.1.0 在线升级**　保留旧安装包，先完成[面板和业务备份](#备份和恢复)。在维护窗口内，使用以下命令并输入 `y` 确认。升级会短暂重启面板和关联服务，保留账号、密码、端口、路径和管理地址。
 
-回退至不支持联动的程序前，先完成[停用与恢复](openresty-xray.md#停用与恢复)。保留的仅本机网站配置必须先移除，以免旧版将回环站点公开。请始终从 2.1.0 解包目录执行跨版本回退。
+```bash
+bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh')" mypanel --upgrade
+```
+
+升级完成后运行 `mypanel version` 与 `sudo mypanel status`。如果旧地址是 `https://ipv4:…`，请执行 `sudo mypanel update host` 输入实际可访问的地址，再核对新指纹。若曾分享登录信息，请按[重置与恢复](cli.md#重置与恢复)更换账号、密码和入口。
+
+**手动升级**　支持从 mypanel 2.1.0、2.0.1、2.0.0 或 v1 升级。完成备份后，在全新目录解压和校验 2.1.1 包。不要手动覆盖 `app`，也不要从已安装目录运行 upgrade。
+
+**回退前**　v2.1.0 及更早的版本需要 IPv4、20000–29999 的管理端口和 16 位账号，无法保留面板来源 IP 限制。配置不兼容时程序会拒绝切换。请先在防火墙落实等效的管理来源限制，再评估是否需要调整设置。切回旧版后快捷命令会随版本移除。
+
+回退至不支持联动的程序前，先完成[停用与恢复](openresty-xray.md#停用与恢复)。保留的仅本机网站配置必须先移除，以免旧版将回环站点公开。请始终从 2.1.1 解包目录执行跨版本回退。
 
 ```bash
 # 从已验证的 v2 解包目录 mypanel 执行

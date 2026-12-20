@@ -1,9 +1,11 @@
 import https from 'node:https';
 import http from 'node:http';
+import { loopback, urlHost } from '../security.mjs';
 
 export function client(c, agent = false) {
   const base = '/' + c.entry + '/';
-  const origin = 'https://127.0.0.1:' + c.port;
+  const address = loopback(c.listen);
+  const origin = 'https://' + urlHost(address) + ':' + c.port;
   function request(
     path = '',
     {
@@ -19,7 +21,7 @@ export function client(c, agent = false) {
     return new Promise((resolve, reject) => {
       const data = body === undefined ? undefined : JSON.stringify(body);
       const opts = {
-        host: '127.0.0.1',
+        host: address,
         port: c.port,
         method,
         path: raw ?? base + path,

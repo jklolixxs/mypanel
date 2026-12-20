@@ -16,6 +16,7 @@ sudo bash install reset --clear-totp     丢失验证器时更换账号密码并
 sudo bash install enable-docker|disable-docker|enable-host|disable-host
 sudo bash install enable-edge|disable-edge     OpenResty 与 Xray 联动
 sudo bash install purge --confirm-delete-mypanel
+安装后可运行 mypanel help 查看快捷命令。
 HELP
     exit 0 ;;
 esac

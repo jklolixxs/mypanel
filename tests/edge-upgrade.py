@@ -5,7 +5,6 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import re
 import socket
 import ssl
 import sys
@@ -84,7 +83,7 @@ def check_local_site():
         finally:
             session.close()
 
-    password = re.search(r'密码只显示本次，请保存到密码管理器  ([\w-]{32})', initial)[1]
+    password = checks.password_from_summary(initial)
     res, obj = request('login', dict(user=cfg['auth']['user'], password=password))
     headers['Cookie'] = res.getheader('Set-Cookie').split(';')[0]
     headers['X-CSRF-Token'] = obj['csrf']
@@ -124,7 +123,7 @@ command('rollback')
 assert not (root/'app/lib/edge.mjs').exists()
 checks.sign_in(initial)
 command('rollback')
-check((root/'app/lib/edge.mjs').is_file(), 'return to v2.1.0 via previous program slot')
+check((root/'app/lib/edge.mjs').is_file(), 'return to current release via previous program slot')
 checks.sign_in(initial)
 command('enable-edge')
 command('uninstall')

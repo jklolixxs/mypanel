@@ -91,9 +91,9 @@ def read_package(path, binary):
         inventory[name] = sha
     excluded = {v for v in entries if v in ('SHA256SUMS', 'README.md') or v.startswith(('tools/', 'tests/', 'docs/'))}
     check(set(inventory) == set(entries) - excluded, 'Manifest membership disagreement')
-    check(all(name in inventory for name in SERVICES | {'install', 'LICENSE', 'NOTICE.md', 'vendor/NOTICE.txt'}),
+    check(all(name in inventory for name in SERVICES | {'install', 'mypanel', 'LICENSE', 'NOTICE.md', 'vendor/NOTICE.txt'}),
           'Missing mandatory files')
-    check({'README.md', 'tests/bundle.py', 'tests/systemd.py', 'tools/package-lock.json',
+    check({'README.md', 'tests/bundle.py', 'tests/systemd.py', 'tests/cli-systemd.py', 'tools/package-lock.json',
            'docs/openresty-xray.md', 'tools/edge-deps.py', 'tests/edge-api.mjs', 'tests/edge-linux.mjs',
            'tests/edge-browser.cjs', 'tests/edge-fixture.mjs', 'tests/edge-systemd.py', 'tests/edge-upgrade.py',
            'docs/guide.md', 'docs/scope.md', 'docs/security.md', 'docs/verification.md', 'docs/checks-v2.txt'} <= excluded,

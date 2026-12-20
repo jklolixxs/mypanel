@@ -21,7 +21,10 @@ function direct() {
   config.proxied = false;
   server = makeServer(config);
   server.once('error', fatal);
-  server.listen(config.port, '0.0.0.0', () => console.log('mypanel: HTTPS ready'));
+  const ipv6Only = config.listen === 'ipv6';
+  server.listen({ port: config.port, host: ipv6Only ? '::' : '0.0.0.0', ipv6Only }, () =>
+    console.log('mypanel: HTTPS ready'),
+  );
 }
 function fallback() {
   if (stopping) return;

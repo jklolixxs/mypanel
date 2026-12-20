@@ -1,9 +1,12 @@
 import { panel } from './panel.mjs';
 import { createServer } from 'node:https';
 import { isIP } from 'node:net';
+import { loopback, urlHost } from './security.mjs';
 
 export function makeServer(config, handler = panel(config)) {
-  const hosts = new Set([config.host, '127.0.0.1', 'localhost'].map((h) => h + ':' + config.port));
+  const local = loopback(config.listen);
+  const hosts = new Set([config.host, local, 'localhost'].map((h) => urlHost(h) + ':' + config.port));
+  const allowed = config.ips?.length ? new Set([local, ...config.ips]) : null;
   const server = createServer(
     {
       key: config.key,
@@ -25,6 +28,7 @@ export function makeServer(config, handler = panel(config)) {
         req.panelPeer = peer;
         req.panelProtocol = protocol;
       }
+      if (allowed && !allowed.has(req.panelPeer || req.socket.remoteAddress)) return res.writeHead(403).end();
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader(
         'Content-Security-Policy',

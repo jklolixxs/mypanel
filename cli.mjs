@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
 import * as fs from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { Lifecycle, parse, healthy } from './lifecycle.mjs';
-import { Failure, requireThat, readConfig } from './security.mjs';
+import { Failure, requireThat, readConfig, urlHost, loopback } from './security.mjs';
 import { atomic, digest, id, rpc } from './lib/base.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -24,6 +25,69 @@ function trusted(path, privateOnly = false) {
     s?.isDirectory() && s.uid === 0 && !(s.mode & (privateOnly ? 0o077 : 0o022)),
     '目录所有者、类型或权限不安全，拒绝继续。',
   );
+}
+const shortcut = '/usr/local/bin/mypanel';
+// Recognize only a root-owned copy from this install or its in-flight transaction.
+function shortcutState() {
+  for (const dir of ['/usr', '/usr/local', '/usr/local/bin']) {
+    if (!stat(dir)) return 'missing';
+    trusted(dir);
+  }
+  const s = stat(shortcut);
+  if (!s) return 'missing';
+  if (!s.isFile() || s.uid !== 0 || s.gid !== 0 || s.nlink !== 1 || s.mode & 0o022 || s.size > 65536) return 'other';
+  const bytes = fs.readFileSync(shortcut);
+  for (const dir of ['app', 'private/txn/app.old', 'private/txn/app.new', 'private/previous']) {
+    const sample = join(root, dir, 'mypanel');
+    if (stat(sample)?.isFile() && fs.readFileSync(sample).equals(bytes)) return 'owned';
+  }
+  return 'other';
+}
+function syncShortcut(app) {
+  const file = app && join(app, 'mypanel');
+  const state = shortcutState();
+  if (!file || !stat(file)) {
+    if (state === 'owned') fs.unlinkSync(shortcut);
+    return;
+  }
+  requireThat(state !== 'other', '检测到其他 /usr/local/bin/mypanel，已保留该文件。');
+  for (const dir of ['/usr/local', '/usr/local/bin']) {
+    if (!stat(dir)) {
+      fs.mkdirSync(dir, { mode: 0o755 });
+      fs.chmodSync(dir, 0o755);
+    }
+    trusted(dir);
+  }
+  const bytes = fs.readFileSync(file);
+  if (state === 'owned' && fs.readFileSync(shortcut).equals(bytes) && (stat(shortcut).mode & 0o7777) === 0o755) return;
+  const tmp = shortcut + '.' + id();
+  fs.writeFileSync(tmp, bytes, { flag: 'wx', mode: 0o600 });
+  try {
+    fs.chownSync(tmp, 0, 0);
+    fs.chmodSync(tmp, 0o755);
+    if (state === 'missing') fs.linkSync(tmp, shortcut);
+    else fs.renameSync(tmp, shortcut);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+function promptPassword() {
+  requireThat(process.stdin.isTTY && process.stdout.isTTY && process.stderr.isTTY, '需要交互式终端。');
+  // Bash handles echo suppression and terminal restoration. No secrets in argv or the environment.
+  const r = spawnSync('/bin/bash', ['--noprofile', '--norc', '-c', `
+    set -eu
+    IFS= read -r -s -p '新密码（12–128 位）> ' first
+    printf '\\n' >&2
+    IFS= read -r -s -p '再次输入新密码 > ' second
+    printf '\\n' >&2
+    [[ $first == "$second" ]] || exit 2
+    printf '%s' "$first"
+  `], { stdio: ['inherit', 'pipe', 'inherit'], encoding: 'utf8', env: { PATH: '/usr/bin:/bin' }, maxBuffer: 1024 });
+  requireThat(r.status === 0, r.status === 2 ? '两次密码不一致，未修改。' : '已取消修改密码。');
+  requireThat(r.stdout.length >= 12 && r.stdout.length <= 128 && r.stdout.trim() === r.stdout &&
+    !/[\x00-\x1f\x7f]/.test(r.stdout), '密码须为 12–128 位，不能包含控制字符或首尾空格。');
+  return r.stdout;
 }
 function user() {
   const [login, , uid, gid, , home, shell] = lookup('passwd');
@@ -288,15 +352,45 @@ function prepareData(gid) {
   requireThat(prepare.status === 0, '非特权数据初始化失败。');
 }
 const linux = {
+  promptPassword,
+  checkPort(port, listen) {
+    return new Promise((resolve, reject) => {
+      const probe = createServer((socket) => socket.destroy());
+      probe.once('error', () => reject(new Failure('端口已占用或无法监听，原配置未变。')));
+      const ipv6Only = listen === 'ipv6';
+      probe.listen({ host: ipv6Only ? '::' : '0.0.0.0', ipv6Only, port, exclusive: true }, () => probe.close(resolve));
+    });
+  },
+  async serviceControl(op, target, config) {
+    const installed = ['core', ...auxiliary.filter((k) => stat(extraUnit(k)))];
+    const targets = target === 'all' ? installed : [target];
+    requireThat(targets.every((k) => installed.includes(k)), '该组件未配置，请先查看 mypanel status。');
+    const units = targets.map((k) => k === 'core' ? service : filename(k));
+    if (op !== 'status') {
+      if (op === 'start' || op === 'restart') call('systemctl', ['reset-failed', ...units], [0, 1]);
+      system(op, ...units);
+    }
+    const states = units.map((unit) => system('show', '--property=ActiveState', '--value', unit));
+    const lines = targets.map((k, i) => '  ' + k.padEnd(9) + states[i]);
+    let active = states.every((state) => op === 'stop' ? state === 'inactive' : state === 'active');
+    if (targets.includes('core') && states[0] === 'active' && op !== 'stop') {
+      const ok = await healthy(config, op === 'status' ? 3 : 55);
+      lines.push('  HTTPS    ' + (ok ? '正常' : '未就绪'));
+      active &&= ok;
+    }
+    return { message: ['mypanel · 服务状态', ...lines].join('\n'), active };
+  },
   checkRoot(dir, priv) {
     trusted(dir);
     trusted(priv, true);
   },
-  preflight(fresh, installed, app) {
+  preflight(fresh, installed, app, action) {
     requireThat(!stat(unit + '.d') && !stat(unit + '.new'), '同名单元存在外部覆盖或残留，请人工核对。');
     requireThat(!stat(root) || !fresh, '目标目录无效。');
     if (fresh) requireThat(!lookup('passwd')[0] && !lookup('group')[0], '拒绝接管已有用户或组。');
     else user();
+    if (['install', 'upgrade', 'rollback', 'reset', 'update', 'renew', 'restore'].includes(action))
+      requireThat(shortcutState() !== 'other', '已有非托管的 /usr/local/bin/mypanel，已停止，未覆盖该文件。');
     for (const k of auxiliary) checkExtra(k, installed ? app : null, true);
     const load = call('systemctl', ['show', '--property=LoadState', '--value', service], [0, 4]);
     if (!installed) {
@@ -480,6 +574,7 @@ const linux = {
     }
   },
   remove() {
+    syncShortcut(null);
     for (const k of auxiliary) removeExtra(k);
     if (stat(unit + '.new')) fs.unlinkSync(unit + '.new');
     if (stat(unit)) {
@@ -491,6 +586,7 @@ const linux = {
     system('daemon-reload');
   },
   async activate(app, state) {
+    syncShortcut(app);
     if (wantExtra('edge', app)) checkEdgeDirectory();
     for (const k of auxiliary) writeExtra(k, app);
     const file = join(app, service);
@@ -525,6 +621,46 @@ const linux = {
   },
 };
 
+function loginSummary(options, result) {
+  const { entry, port, auth, host, x509, listen, ips } = result.c;
+  const first = options.action === 'install' && !!result.password;
+  const time = new Date().toLocaleString('sv-SE', { hour12: false });
+  let title = first ? '安装完成' : '面板登录信息';
+  if (options.action === 'reset') title = '账号和密码已重置';
+  if (options.action === 'update') title = '登录设置已更新';
+  if (options.action === 'renew') title = '证书已更新';
+  const rule = '============================================================';
+  const basic = [
+    '', rule,
+    `[mypanel ${time}]  ${title}`,
+    '',
+    `面板地址  https://${urlHost(host)}:${port}/${entry}/`,
+    `面板账号  ${auth.user}`,
+  ];
+  if (result.password) basic.push(`面板密码  ${result.password}`, '', '密码仅显示这一次，请妥善保存，勿分享终端截图。');
+  if (host === loopback(listen) || host === 'localhost')
+    basic.push('此地址仅供本机访问。远程访问请使用 mypanel update host。');
+  if (['ip', 'ipv4', 'ipv6'].includes(host))
+    basic.push('当前地址可能是占位词。请运行 mypanel update host 输入实际地址。');
+  if (result.cleared === true) basic.push('已解除验证器绑定，登录后请重新启用。');
+  else if (stat(join(root, 'data', 'authenticator.json'))) basic.push('登录时还需验证器动态码。');
+  basic.push(rule);
+  console.log(basic.join('\n'));
+  if (first) {
+    console.log(`请仅对可信管理来源开放 TCP ${port}，首次访问请核对自签证书指纹。`);
+    console.log('证书 SHA-256  ' + x509.fingerprint256);
+    console.log('查看登录信息  mypanel user-info     命令帮助  mypanel help');
+    return;
+  }
+  console.log(`监听协议  ${listen.toUpperCase()}    来源限制  ${ips.length ? ips.join(' ') : '未设置'}`);
+  console.log('自签证书 SHA-256  ' + x509.fingerprint256 + '\n到期  ' + x509.validTo);
+  if (!result.password) console.log('忘记密码可在服务器终端执行 mypanel reset password。');
+  if (isV2(join(root, 'app')) && options.action === 'status') {
+    const enabled = (kind) => (stat(extraUnit(kind)) ? '已配置' : '未配置');
+    console.log(`网站服务  ${enabled('web')}    Docker 管理  ${enabled('docker')}    主机管理  ${enabled('host')}    联动  ${enabled('edge')}`);
+  }
+}
+
 async function main() {
   const options = parse(process.argv.slice(2));
   const dry = options.action === '--dry-run';
@@ -549,47 +685,23 @@ async function main() {
       console.warn('注意！启用后面板管理员可变更宿主机资源，请仅向可信管理员开放。');
     if (options.action === 'enable-edge' || options.action === 'disable-edge')
       console.warn('将切换管理入口并重新登录。联动仅管理专用实例，停用会中断关联业务。');
-    console.warn('警告！监听 0.0.0.0，可能公网可达。请在防火墙和安全组仅允许管理来源。');
+    if (options.action === 'install' && !stat(root) && !options.bootstrap)
+      console.warn('面板将监听所有 IPv4 接口，请仅允许可信管理来源访问。');
+    if (options.field === 'listen')
+      console.warn('请确认目标协议的防火墙和安全组已限制管理来源。');
   }
   process.umask(0o077);
   const controller = new AbortController();
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => controller.abort());
   const result = await new Lifecycle(root, linux).run(options, !!process.stdout.isTTY, controller.signal);
-  console.log(result.message);
+  if (!(options.action === 'install' && result.password)) console.log(result.message);
   if (dry)
     console.log(
       process.platform === 'linux'
         ? '未实际操作 systemd、用户或网络。'
         : '当前非 Linux，仅执行离线检查，不能正式安装。',
     );
-  if (result.c && process.stdout.isTTY) {
-    const { entry, port, auth, host, x509 } = result.c;
-    console.log('HTTPS 地址  https://' + host + ':' + port + '/' + entry + '/');
-    console.log('访问端口   ' + port + '\n入口路径   /' + entry + '/\n管理账号   ' + auth.user);
-    console.log('自签证书 SHA-256  ' + x509.fingerprint256 + '\n到期  ' + x509.validTo);
-    console.log('请先通过可信渠道核对证书指纹。证书默认不受浏览器信任。');
-    if (host === '127.0.0.1') console.log('本机地址仅用于本地访问，远程访问请先 renew --host 指定地址。');
-    if (isV2(join(root, 'app'))) {
-      const enabled = (kind) => (stat(extraUnit(kind)) ? '已配置' : '未配置');
-      console.log(
-        '网站服务   ' +
-          enabled('web') +
-          '    Docker 管理  ' +
-          enabled('docker') +
-          '    主机管理  ' +
-          enabled('host') +
-          '    OpenResty / Xray  ' +
-          enabled('edge'),
-      );
-      if (!stat(extraUnit('docker')) || !stat(extraUnit('host')))
-        console.log('按需在服务器上执行 sudo bash /opt/mypanel/app/install enable-docker 或 enable-host。');
-    }
-    if (result.cleared === true) console.log('已解除验证器绑定，请使用新账号登录并重新启用。');
-    else if (stat(join(root, 'data', 'authenticator.json')))
-      console.log('验证器动态码已配置，重置账号默认保留绑定。');
-    if (result.password) console.log('密码只显示本次，请保存到密码管理器  ' + result.password);
-    else console.log('密码不再显示。忘记时在终端执行 sudo bash install reset。');
-  }
+  if (result.c && process.stdout.isTTY) loginSummary(options, result);
   if (result.active === false) process.exitCode = 2;
   if (result.cleared === false) {
     console.error('账号密码已重置，但未能解除动态码。请保存新账号密码，核对数据目录权限后再试。');

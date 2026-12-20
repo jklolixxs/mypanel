@@ -6,7 +6,8 @@
 A self-hosted control panel for a single Linux server.</p>
 <p align="center">
   <a href="#快速安装">一键安装</a> ·
-  <a href="https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0">下载 v2.1.0</a> ·
+  <a href="https://github.com/jklolixxs/mypanel/releases/tag/v2.1.1">下载 v2.1.1</a> ·
+  <a href="docs/cli.md">命令行工具</a> ·
   <a href="docs/install.md">安装与维护</a> ·
   <a href="docs/openresty-xray.md">OpenResty 与 Xray</a> ·
   <a href="docs/guide.md">操作手册</a> ·
@@ -23,7 +24,7 @@ mypanel 是面向个人 VPS 和单机服务的中文管理面板。打开概览�
 > [!IMPORTANT]
 > 面板启动后会监听所有 IPv4 接口。请先限制安全组和防火墙的入站访问，保留 SSH 通道。安装后仅向可信管理地址开放分配的端口。
 
-在服务器的交互式 SSH 终端中复制执行这一行，按提示输入管理域名或 IPv4 地址，无需替换命令中的任何内容。
+在服务器 SSH 终端复制执行。看到管理地址提示时，**直接回车使用显示的本机 IPv4**，也可以输入其他 IP 或域名。若显示的是内网地址，请确认浏览器可以访问它。
 
 ```bash
 bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh')"
@@ -31,13 +32,25 @@ bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/
 
 [查看一键安装脚本](https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh) · [先审阅再执行](docs/install.md#先审阅再执行) · [手动或离线安装](docs/install.md#安装到目标-linux-主机)
 
-脚本会下载 **v2.1.0**，核对 SHA-256 并运行预检。安装需要 root 或 sudo 权限。安装包已包含 Node.js 和 Caddy。
+脚本会下载 **v2.1.1**，核对 SHA-256 并运行预检。安装需要 root 或 sudo 权限。安装包已包含 Node.js 和 Caddy。
 
-1. 在终端保存完整 HTTPS 地址、随机入口、管理员账号和一次性密码。请勿公开终端输出。
+1. 安装完成后，面板地址、账号和密码会连续显示三行。密码只显示一次，请存入密码管理器，勿分享终端截图。
 2. 通过 SSH 核对[自签证书指纹](docs/install.md#证书信任)，再打开完整地址登录。只访问根路径会返回 404。
 3. 进入 **面板设置 → 安全与会话** 开启[两步验证](docs/guide.md#两步验证)。Docker 管理和主机管理默认关闭，按需[单独启用](docs/install.md#启用管理功能)。
 
-使用 `sudo bash /opt/mypanel/app/install status` 查看安装状态。也可以从[发行页](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0)下载压缩包和校验文件，再传到离线主机。
+## 命令行工具
+
+v2.1.1 起可在服务器任意目录使用 `mypanel`。管理操作需要 root 或 sudo。
+
+```bash
+mypanel help            # 查看快捷命令
+mypanel status          # 检查服务和 HTTPS
+mypanel user-info       # 查看登录地址、账号和证书，不显示密码
+```
+
+[完整命令手册](docs/cli.md) · [更换管理地址或密码](docs/cli.md#修改登录设置) · [重置登录入口](docs/cli.md#重置与恢复) · [从旧版升级](docs/install.md#升级和回退)
+
+## 界面预览
 
 需要联动时请先按[部署说明](docs/openresty-xray.md#部署)准备单独的 OpenResty 和 Xray。推荐 Debian 12 amd64。首次应用保持停止，默认只监听本机。业务 TCP 443 需独占，管理入口保持原高端口。
 
@@ -74,7 +87,7 @@ git log -1 --oneline
 git tag --list
 ```
 
-主分支包含最新文档，后续可在源码目录运行 `git pull --ff-only`。要复现发行版，可在干净的克隆中执行 `git switch --detach v2.1.0` 和 `sha256sum --check --strict SHA256SUMS`。源码不含 Linux 运行时，源码安装需提供 `/usr/bin/node` 22.18+，网站服务另需 `/usr/bin/caddy`。面板使用独立的 `/opt/mypanel` 目录，拉取源码不会更新运行中的服务。
+主分支包含最新文档，后续可在源码目录运行 `git pull --ff-only`。要复现发行版，可在干净的克隆中执行 `git switch --detach v2.1.1` 和 `sha256sum --check --strict SHA256SUMS`。源码不含 Linux 运行时，源码安装需提供 `/usr/bin/node` 22.18+，网站服务另需 `/usr/bin/caddy`。面板使用独立的 `/opt/mypanel` 目录，拉取源码不会更新运行中的服务。
 
 ## 维护与贡献
 
