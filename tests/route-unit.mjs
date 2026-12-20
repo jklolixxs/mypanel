@@ -32,9 +32,18 @@ try {
   const { id } = await save({});
   const before = config();
   assert.doesNotMatch(before, /sitePath|reverse_proxy|strip_prefix/);
-  const original = fs.readFileSync(join(files.root, 'sites', site.name, 'index.html'));
+  const page = join(files.root, 'sites', site.name, 'index.html');
+  const original = fs.readFileSync(page);
   const withRoutes = (routes) => save({ id, routes });
+  await web.sites('baseline', { id });
+  const baseline = web.list()[0].baseline;
+  fs.appendFileSync(page, 'changed');
   const added = await withRoutes([api, keep, { ...api, path: '/apix' }]);
+  assert.deepEqual(await web.sites('integrity', { id }), [{ path: '/index.html', change: '改动' }]);
+  assert.equal(added.baseline, baseline);
+  fs.writeFileSync(page, original);
+  assert.deepEqual(await web.sites('integrity', { id }), []);
+  console.log('PASS editing site routes preserves the original file baseline and pending changes');
   assert.deepEqual(added.routes[0], { ...api, target: 'http://127.0.0.1:19189' });
   assert.deepEqual(added.routes[1], { ...keep, target: 'http://127.0.0.1:19190', strip: false });
   const first = config();
@@ -153,6 +162,7 @@ try {
   assert.doesNotMatch(config(), /sitePath|strip_prefix|try_files/);
   await save({ id });
   assert.equal(config(), before);
+  assert.equal(web.list()[0].baseline, baseline);
   console.log('PASS approved origins, failed reload, whole-site proxy and return to static mode');
 
   const cert = (op, data = {}) => web.handle('certs', op, data);
