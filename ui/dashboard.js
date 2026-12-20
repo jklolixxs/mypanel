@@ -633,6 +633,8 @@ function monitor(m, history, full) {
         try {
           const points = await api('monitor.series', { range: key });
           if (seq === serial) {
+            // Refreshes started while the range picker was loading still requested the old range.
+            serial++;
             range = key;
             data = points;
             device = '*';
@@ -834,15 +836,24 @@ export async function render(route, page) {
   };
   stampLabel(m.at);
   let tick = 0,
-    pending;
+    pending,
+    refreshingManually = false;
   async function refresh(manual = false) {
-    if (pending) return pending;
+    if (pending) {
+      if (!manual || refreshingManually) return pending;
+      await pending;
+      if (serial === C.version) return refresh(true);
+      return;
+    }
+    refreshingManually = manual;
     const run = async () => {
       try {
         const latest = await api('home.metrics', {}, !manual);
         if (serial !== C.version) return;
         m = latest;
-        if (!holder.contains(document.activeElement)) holder.replaceChildren(dials(m));
+        const focused = [...holder.querySelectorAll('.gauge')].indexOf(document.activeElement);
+        holder.replaceChildren(dials(m));
+        if (focused >= 0) holder.querySelectorAll('.gauge')[focused]?.focus({ preventScroll: true });
         info.update(m);
         stampLabel(m.at);
         await chart.update(m, manual);
