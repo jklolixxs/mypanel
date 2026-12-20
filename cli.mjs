@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { Lifecycle, parse, healthy } from './lifecycle.mjs';
 import { Failure, requireThat, readConfig } from './security.mjs';
-import { id, rpc } from './lib/base.mjs';
+import { atomic, digest, id, rpc } from './lib/base.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const name = 'mypanel',
@@ -128,6 +128,14 @@ function writeExtra(kind, app) {
     const dir = join(root, 'private', kind);
     if (!stat(dir)) fs.mkdirSync(dir, { mode: 0o700 });
     trusted(dir, true);
+    if (kind === 'edge') {
+      // Supply only the reserved listener and a host digest. The worker cannot read panel.json.
+      const c = readConfig(join(root, 'etc'));
+      atomic(
+        join(dir, 'panel.env'),
+        'MYPANEL_PANEL_HOST=' + digest(c.host) + '\nMYPANEL_PANEL_PORT=' + c.port + '\n',
+      );
+    }
   }
   const data = fs.readFileSync(join(app, name));
   if (stat(dest)) {
@@ -394,6 +402,15 @@ const linux = {
     );
     requireThat(result.status === 0, '旧版本无法保护仅本机网站。请先移除相关站点配置，保留网站目录再回退。');
   },
+  async checkPanelAddress(c) {
+    const snapshot = await rpc('edge', 'config', {}, 3500).catch(() => null);
+    if (!snapshot?.active) return; // The independent startup check also runs after offline changes.
+    const { config, originPort } = snapshot.active;
+    requireThat(
+      config.domain !== c.host && ![config.webPort, config.xhttpPort, originPort].includes(c.port),
+      '目标管理地址与联动域名或端口冲突，请在联动页调整配置后重试。',
+    );
+  },
   removeUser() {
     if (lookup('passwd')[0]) {
       user();
@@ -491,7 +508,10 @@ const linux = {
     if (state.active) {
       call('systemctl', ['reset-failed', service], [0, 1]);
       system('start', service);
-      if (wantExtra('edge', app)) await edgeReady(user());
+      if (wantExtra('edge', app)) {
+        const result = await edgeReady(user());
+        requireThat(!result.panelConflict, '管理地址与正在恢复的联动配置冲突。');
+      }
       if (wantExtra('web', app)) {
         const socket = join(root, 'data', 'gateway', 'admin.sock');
         for (let i = 0; i < 60 && !stat(socket)?.isSocket(); i++)

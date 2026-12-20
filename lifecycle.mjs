@@ -388,6 +388,8 @@ export class Lifecycle {
         requireThat(!exists(join(priv, 'enabled-edge')), '目标版本不支持联动，请先停用联动再回退。');
         await os.checkLegacySites?.();
       }
+      if (['renew', 'restore'].includes(action) && plan.state?.active && exists(join(priv, 'enabled-edge')))
+        await os.checkPanelAddress?.(c);
       await checkpoint();
       if (!fresh) record(tx, 'pending', plan);
       if (fresh) await os.createUser();

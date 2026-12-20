@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { issue } from '../security.mjs';
-import { id, Notice } from '../lib/base.mjs';
+import { digest, id, Notice } from '../lib/base.mjs';
 import { Edge, initialRevision } from '../lib/edge.mjs';
 import { eventClass } from '../lib/edge-runtime.mjs';
 import { profile, summary, xrayConfig } from '../lib/edge-profile.mjs';
@@ -197,6 +197,18 @@ try {
   checkRedaction(log);
   pass('restart, supervisor recovery, stop and categorized logs');
   await invoke('start');
+  await service.close();
+  for (const mismatch of [{ hostHash: digest(config.domain) }, { port: config.webPort }]) {
+    const reserved = new Edge(root, undefined, '', mismatch);
+    await reserved.initialize();
+    assert.equal(reserved.status().state, 'degraded');
+    assert(reserved.status().panelConflict);
+    assert(!reserved.status().processes.xray.running && !reserved.status().processes.web.running);
+    await reserved.close();
+  }
+  await service.initialize();
+  assert.equal(service.status().state, 'running');
+  pass('offline management address changes cannot reopen a conflicting listener during recovery');
   const last = service.status().version;
   await invoke('apply', edit);
   const broken = join(service.base(service.status().version), 'profile.json');
