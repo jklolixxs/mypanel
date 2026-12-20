@@ -60,6 +60,36 @@ async function suite({ browser, manager, url, user, password }) {
   await login(p, url, user, password);
   await ready('home');
 
+  manager.settings.refresh = 3;
+  await p.reload();
+  await ready('home');
+  const automatic = delay('home.metrics');
+  await automatic.started;
+  manager.store.set('memo', { content: 'updated on the server' });
+  await refresh.click();
+  await automatic.release();
+  await refreshDone();
+  assert.equal(await p.locator('.memo').innerText(), 'updated on the server');
+  const leaving = delay('home.metrics');
+  await leaving.started;
+  await refresh.click();
+  await click('终端');
+  await ready('terminal');
+  const requests = [];
+  const observe = (req) => {
+    if (req.url() === url + 'api/action') requests.push(req.postDataJSON().op);
+  };
+  p.on('request', observe);
+  await leaving.release();
+  p.off('request', observe);
+  assert.ok(!requests.includes('home.metrics'), 'queued refresh ran after navigation');
+  manager.settings.refresh = 0;
+  await p.reload();
+  await ready('terminal');
+  await click('概览');
+  await ready('home');
+  pass('manual refresh during automatic sampling fetches newer data unless the page changed');
+
   const sample = manager.monitor.sample;
   const reading = await manager.monitor.sample();
   let cpu = 13;

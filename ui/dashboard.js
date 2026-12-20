@@ -836,9 +836,16 @@ export async function render(route, page) {
   };
   stampLabel(m.at);
   let tick = 0,
-    pending;
+    pending,
+    refreshingManually = false;
   async function refresh(manual = false) {
-    if (pending) return pending;
+    if (pending) {
+      if (!manual || refreshingManually) return pending;
+      await pending;
+      if (serial === C.version) return refresh(true);
+      return;
+    }
+    refreshingManually = manual;
     const run = async () => {
       try {
         const latest = await api('home.metrics', {}, !manual);
