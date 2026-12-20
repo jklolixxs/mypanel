@@ -41,7 +41,7 @@ python3 -I tests/bundle.py ../mypanel-v2.0.1-linux-x64.tar.gz \
 
 ```bash
 set -e
-for name in https lifecycle files operations alerts analytics db-table-unit tasks-target route-unit availability factor usage db-backup-unit db-state-unit db-records-unit alert-missing usage-failures file-write-failures snapshot-failures dns-unit
+for name in https lifecycle files operations alerts analytics db-table-unit tasks-target route-unit availability factor usage monitor-start db-backup-unit db-state-unit db-records-unit alert-missing usage-failures file-write-failures snapshot-failures dns-unit
 do
   node "tests/$name.mjs"
 done
