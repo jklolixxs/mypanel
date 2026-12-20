@@ -85,3 +85,19 @@ test('Redis export accepts a scan batch over 4 MiB without increasing normal rea
   assert.ok(data.every(([, , value]) => value.length === 2 * 768 * 1024));
   await assert.rejects(db.redis(row, '0', ['GET', 'sample']), { status: 413 });
 });
+
+test('Full backup downloads reject truncated and same-length corrupted files', async (t) => {
+  const { row, db, call } = fixture(t, 'mysql');
+  const bytes = Buffer.from('SELECT 1;\n');
+  const entry = db.saveBackup(row, 'catalog', bytes);
+  const params = { backup: entry.id };
+  const data = bytes.toString('base64');
+  assert.deepEqual(await call('download', params), { ...entry, data });
+  assert.deepEqual(await call('download', { ...params, offset: 0 }), { data, offset: entry.size });
+  for (const changed of [bytes.subarray(0, 3), Buffer.from('SELECT 2;\n')]) {
+    fs.writeFileSync(join(db.backups, entry.id), changed);
+    await assert.rejects(call('download', params), /备份文件已改变|备份摘要不匹配/);
+    await assert.rejects(call('restore', { ...params, name: 'copy' }), /备份文件已改变|备份摘要不匹配/);
+  }
+  assert.deepEqual(db.backupList(), [entry]);
+});
