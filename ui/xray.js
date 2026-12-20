@@ -189,7 +189,8 @@ async function confirmChange(action, state, info, editor, config) {
   const title = names[action],
     editing = action === 'apply',
     active = action === 'rollback' ? info.previous : info.active;
-  const next = config || active.config;
+  const next = config || active?.config;
+  if (!next && action !== 'stop') throw Error('无法读取目标版本。请先检查文件和备份。');
   const args = { revision: state.revision, ...(editing ? { config } : {}) };
   const online = action === 'start' || action === 'restart' || (action !== 'stop' && state.desired);
   const publicBind = online && next.bind === 'public';
@@ -204,14 +205,16 @@ async function confirmChange(action, state, info, editor, config) {
   if (serial !== C.version || (editor && !editor.dialog.open)) return;
   const intro = stack(
     editing && tip('配置、证书、Xray、OpenResty 和监听端口校验通过。', 'success'),
-    kv([
-      ['网站域名', next.domain],
-      ['入口范围', range(next) + ' · TCP 443'],
-      ['网站来源', originName(info.sites, next)],
-      ['回环端口', 'TLS ' + next.webPort + '　XHTTP ' + next.xhttpPort],
-      ['证书', certName(info.certificates, next)],
-      ...(action === 'rollback' ? [['恢复版本', short(active) + ' · ' + stamp(active.created, true)]] : []),
-    ]),
+    next
+      ? kv([
+          ['网站域名', next.domain],
+          ['入口范围', range(next) + ' · TCP 443'],
+          ['网站来源', originName(info.sites, next)],
+          ['回环端口', 'TLS ' + next.webPort + '　XHTTP ' + next.xhttpPort],
+          ['证书', certName(info.certificates, next)],
+          ...(action === 'rollback' ? [['恢复版本', short(active) + ' · ' + stamp(active.created, true)]] : []),
+        ])
+      : tip('当前配置不可读。将停止本面板托管的 Xray 和网站入口。', 'warn'),
     tip(detail + (publicBind ? ' 此操作会对全部 IPv4 接口开放 443，请先核对防火墙。' : ''), 'warn'),
     small('确认在 60 秒内有效，超时后请取消并重试。'),
   );
@@ -411,7 +414,7 @@ function details(info, state, rollback) {
         previous ? version(previous, '上一版本') : small('再次应用配置后，这里将保留上一版。'),
         previous &&
           row(
-            b('回滚到上一版', rollback, 'edge-mutate', 'rotate-ccw'),
+            !info.previousIssue && b('回滚到上一版', rollback, 'edge-mutate', 'rotate-ccw'),
             link('查看差异', () => show('版本对比', changesView(info), 'large')),
           ),
         tip('凭据和私钥不回显。回滚同时恢复该版本的入站凭据和证书。'),
@@ -541,19 +544,18 @@ export async function render() {
   });
   function controls() {
     for (const button of main.querySelectorAll('.edge-mutate')) button.disabled = state.state === 'busy';
-    const present = !!info.active;
+    const present = !!state.version;
     const p = state.processes;
     const running = state.desired || p.xray.running || p.web.running;
     const buttons = row();
     const action = (k) => () => confirmChange(k, state, info);
     if (state.state === 'busy') buttons.append(waiting('正在' + (names[state.operation] || '校验') + '…'));
     else if (present) {
-      if (running)
-        buttons.append(
-          b('重启', action('restart'), '', 'refresh-cw'),
-          b('停止', action('stop'), 'danger', 'square'),
-        );
-      else buttons.append(b('启动', action('start'), 'primary', 'play'));
+      const canStart = info.active && !info.bindingIssue;
+      if (running) {
+        if (canStart) buttons.append(b('重启', action('restart'), 'edge-mutate', 'refresh-cw'));
+        buttons.append(b('停止', action('stop'), 'danger edge-mutate', 'square'));
+      } else if (canStart) buttons.append(b('启动', action('start'), 'primary edge-mutate', 'play'));
     }
     latest.textContent = '更新于 ' + stamp(Date.now(), true).slice(-8);
     const head = split(
@@ -582,6 +584,12 @@ export async function render() {
     );
     live.replaceChildren(panel);
     const issues = [];
+    if (state.recovered)
+      issues.push(tip('提交记录异常，已恢复备份索引并保持停止。请先核对配置、版本和监听范围。', 'warn'));
+    if (info.bindingIssue) issues.push(tip(info.bindingIssue + ' 修正绑定后才能启动。', 'warn'));
+    if (info.previousIssue) issues.push(tip('上一版暂时无法回滚。' + info.previousIssue, 'warn'));
+    if (info.previousUnavailable)
+      issues.push(tip('上一版配置不可读，已禁用回滚。请检查备份和文件权限。', 'warn'));
     if (state.state === 'degraded')
       issues.push(tip('进程状态与预期不一致。请查看运行日志，核对端口、证书和程序权限后重启。', 'error'));
     if (state.logFailure) issues.push(tip('联动日志写入失败，请检查磁盘空间和权限。', 'warn'));
@@ -590,7 +598,29 @@ export async function render() {
   }
   const setup = () => edit(state, info);
   if (info.active) main.append(details(info, state, () => confirmChange('rollback', state, info)));
-  else
+  else if (info.activeUnavailable) {
+    const stopped = !state.desired && !state.processes.xray.running && !state.processes.web.running;
+    main.append(
+      pane(
+        '当前版本不可读',
+        stack(
+          tip(
+            stopped
+              ? '请检查文件和权限。可以回滚到可用版本，或重新填写完整配置。'
+              : '请先停止联动，再回滚或重新填写配置。',
+            'error',
+          ),
+          stopped &&
+            row(
+              info.previous &&
+                !info.previousIssue &&
+                b('回滚到上一版', () => confirmChange('rollback', state, info), 'edge-mutate', 'rotate-ccw'),
+              b('重新配置', setup, 'edge-mutate', 'settings'),
+            ),
+        ),
+      ),
+    );
+  } else
     main.append(
       pane(
         '首次配置',
@@ -639,6 +669,7 @@ export async function render() {
         message.dataset.failed = '1';
         message.replaceChildren(tip('未能刷新，当前为上次状态。' + e.message, 'warn'));
         for (const button of main.querySelectorAll('.edge-mutate')) button.disabled = true;
+        for (const button of live.querySelectorAll('.edge-mutate')) button.disabled = true;
       }
     }
   }, 12000);

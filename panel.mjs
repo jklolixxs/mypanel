@@ -428,6 +428,7 @@ export function panel(config, { now = Date.now, serve = assets(), read, manager 
       const owner = hash(id);
       const session = {
         owner,
+        peer: ip,
         control: (op, p) => store.control(owner, op, p),
         alive: () => store.get(id, host) === s,
         elevated: now() - s.verified < 5 * 60000,

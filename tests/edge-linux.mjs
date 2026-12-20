@@ -196,6 +196,44 @@ try {
   assert(log.rows.some((x) => x.kind === 'restored'));
   checkRedaction(log);
   pass('restart, supervisor recovery, stop and categorized logs');
+  await invoke('start');
+  const last = service.status().version;
+  await invoke('apply', edit);
+  const broken = join(service.base(service.status().version), 'profile.json');
+  writeFileSync(broken, '{');
+  const view = await service.handle('config', {});
+  assert.equal(view.activeUnavailable, true);
+  assert.equal(view.previous.version, last);
+  await reject(() => invoke('restart'), 409);
+  await invoke('stop');
+  await invoke('rollback');
+  assert.equal(service.status().version, last);
+  assert((await service.handle('config', {})).previousUnavailable);
+  await invoke('start');
+  await invoke('apply', edit);
+  await service.close();
+  writeFileSync(service.current, '{');
+  const recovered = new Edge(root);
+  try {
+    await recovered.initialize();
+    const state = recovered.status();
+    assert.equal(state.state, 'stopped');
+    assert.equal(state.version, last);
+    assert.equal(state.recovered, true);
+    assert.equal(readdirSync(join(root, 'versions')).length, 2);
+    const fresh = await recovered.handle('start', { revision: state.revision });
+    assert.equal(recovered.status().state, 'running');
+    assert.equal(recovered.status().recovered, false);
+    await recovered.handle('stop', { revision: fresh.revision });
+    rmSync(recovered.current);
+    await recovered.initialize();
+    assert.equal(recovered.status().state, 'stopped');
+    assert.equal(recovered.status().recovered, true);
+    assert.equal(recovered.status().version, last);
+  } finally {
+    await recovered.close();
+  }
+  pass('unreadable active profile still allows stop and rollback, corrupt or missing pointer restores stopped');
 } finally {
   await service.close();
   rmSync(root, { recursive: true, force: true });

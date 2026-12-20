@@ -154,6 +154,29 @@ async function test(engine) {
     await modal().locator('.form-error .tip').waitFor();
     await click('取消', modal());
     assert.equal(collected.filter((op) => op === 'start').length, 1);
+    // If a profile becomes unreadable, administrators must still be able to stop the service.
+    await click('启动');
+    await input('domain').fill('portal.test');
+    await click('确认启动', modal());
+    await p.locator('dialog[open]').waitFor({ state: 'hidden' });
+    await ready();
+    const backend = manager.call;
+    manager.call = async (...args) => {
+      const result = await backend(...args);
+      if (args[1] === 'config') return { ...result, active: null, activeUnavailable: true };
+      return result;
+    };
+    await click('刷新联动状态');
+    await p.getByText('当前版本不可读', { exact: true }).waitFor();
+    await action('停止');
+    await p.getByRole('button', { name: '重新配置' }).waitFor();
+    manager.call = backend;
+    await click('回滚到上一版');
+    await click('确认回滚', modal());
+    await p.locator('dialog[open]').waitFor({ state: 'hidden' });
+    await ready();
+    await p.getByRole('button', { name: '编辑配置', exact: true }).waitFor();
+    console.log('PASS', engine, 'unreadable current profile still allows confirmed stop and rollback');
     const content = await p.evaluate(
       () =>
         document.body.innerText + JSON.stringify([localStorage, sessionStorage, history.state, location.href]),

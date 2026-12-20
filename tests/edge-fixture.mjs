@@ -1,4 +1,4 @@
-// Cross-platform HTTPS/UI fixtures only. Real daemons are covered by edge-linux and edge-integration.
+// Cross-platform HTTPS/UI fixtures only. Real daemons are covered by edge-linux and edge-systemd.
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -57,7 +57,7 @@ export async function fixture() {
           },
         };
       }
-      if (op === 'config') return { revision, active: active || null, previous: previous || null };
+      if (op === 'config') return { revision, desired, active: active || null, previous: previous || null };
       if (op === 'logs') return { rows: events };
       ensure(args.revision === revision, '请刷新', 409);
       if (['validate', 'apply'].includes(op)) {

@@ -1342,7 +1342,7 @@ async function logs() {
     const list = site
       ? await api('sites.logs', { id: C.params.id })
       : await api('logs.panel', { scope: tab === 'login' ? 'login' : '' });
-    const result = (x) => status(x.ok ? '成功' : '失败', x.ok ? 'ok' : 'error');
+    const result = (x) => x.scope === 'intent' ? status('已请求', 'blue') : status(x.ok ? '成功' : '失败', x.ok ? 'ok' : 'error');
     const logName = (op) =>
       ({
         'auth.login': '管理登录',
@@ -1354,6 +1354,16 @@ async function logs() {
         'certs.generate': '生成证书',
         'certs.import': '导入证书',
         'certs.replace': '更新站点证书',
+        'xray.status': '读取联动状态',
+        'xray.config': '查看联动配置',
+        'xray.logs': '读取联动日志',
+        'xray.validate': '校验联动配置',
+        'xray.prepare': '请求联动确认',
+        'xray.apply': '应用联动配置',
+        'xray.start': '启动联动',
+        'xray.stop': '停止联动',
+        'xray.restart': '重启联动',
+        'xray.rollback': '回滚联动配置',
         'tasks.samples': '保存网站检查记录',
         'tasks.execute': '执行任务',
         'settings.save': '更改面板设置',
@@ -1377,7 +1387,7 @@ async function logs() {
             [
               '类型',
               (x) =>
-                ({ manage: '资源操作', system: '系统事件', task: '计划任务', login: '账号' })[x.scope] ||
+                ({ manage: '资源操作', system: '系统事件', task: '计划任务', login: '账号', intent: '操作请求' })[x.scope] ||
                 x.scope,
             ],
             ['操作', (v) => logName(v.op), 'op'],

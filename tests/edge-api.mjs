@@ -76,6 +76,7 @@ try {
   assert(!collected.includes('apply'));
   pass('session-bound, single-use, expiring and request-bound mutation tickets');
   const site = { name: 'example', type: 'static', domains: config.domain, port: 39819 };
+  await op('sites.save', { ...site, loopback: 'true' }, 400);
   await op('sites.save', { ...site, loopback: true, port: 80 }, 400);
   const s = await op('sites.save', { ...site, loopback: true });
   await op('sites.save', { ...site, name: 'another', domains: 'second.test' }, 400);
@@ -105,6 +106,16 @@ try {
   );
   await op('certs.delete', { id: certificate.id }, 409);
   pass('loopback-only origin, guard against deletion, unexpected rebinding, upstream loops and exposure');
+  const logPath = manager.log;
+  manager.log = manager.dir;
+  try {
+    const confirmation = await prepare('start');
+    await op('start', { revision, ticket: confirmation }, 503);
+    assert(!collected.includes('start'));
+  } finally {
+    manager.log = logPath;
+  }
+  pass('failed audit writes prevent a confirmed control operation from being sent');
   await mutate('start');
   assert.equal((await op('status')).state, 'running');
   await mutate('restart');
@@ -128,9 +139,24 @@ try {
   ])
     assert(audit.some((row) => row.op === 'xray.' + name && row.ok));
   assert(audit.some((row) => row.op === 'xray.apply' && !row.ok));
+  assert(audit.some((row) => row.op === 'xray.start' && row.scope === 'intent'));
   safe(fs.readFileSync(manager.log, 'utf8'));
   assert(!fs.readFileSync(manager.log, 'utf8').includes(ticket));
   pass('all control paths, positive and negative audit entries without submitted secrets');
+  advance(61000);
+  manager.edge.enabled = false;
+  await op('sites.delete', { id: s.id });
+  manager.edge.enabled = true;
+  assert.match((await op('config')).bindingIssue, /网站来源/);
+  await op('start', { revision, ticket: await prepare('start') }, 409);
+  const unrelated = await op('sites.save', { ...site, name: 'second', domains: 'second.test' });
+  await op('sites.delete', { id: unrelated.id });
+  await mutate('apply', { config: { ...config, originSite: '' } });
+  assert.equal((await op('config')).bindingIssue, '');
+  assert.match((await op('config')).previousIssue, /网站来源/);
+  await op('rollback', { revision, ticket: await prepare('rollback') }, 409);
+  assert.equal((await op('status')).state, 'stopped');
+  pass('stale origin after re-authorization blocks restart and rollback but permits unrelated website repairs');
   advance(61000);
   for (let i = 0; i < 90; i++) await op('status');
   await op('status', {}, 429);
