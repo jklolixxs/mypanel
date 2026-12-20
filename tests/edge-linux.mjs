@@ -139,6 +139,25 @@ try {
   };
   await reject(() => invoke('apply', edit), 403);
   rt.test = test;
+  // Real race between preflight and reload. nginx -t accepts the syntax, but the master
+  // cannot bind this port on SIGHUP. The old workers must not count as an acknowledgement.
+  const ports = rt.ports.bind(rt);
+  const taken = createServer((conn) => conn.destroy());
+  rt.ports = async (candidate, active) => {
+    await ports(candidate, active);
+    taken.listen(candidate.p.webPort, '127.0.0.1');
+    await once(taken, 'listening');
+  };
+  try {
+    await reject(() => invoke('apply', { ...edit, config: { ...edit.config, webPort: 31443 } }), 504);
+    assert.equal(service.status().state, 'running');
+    assert.equal(await rt.generation(), first);
+    assert.equal(service.status().version, first);
+  } finally {
+    rt.ports = ports;
+    taken.close();
+  }
+  pass('actual OpenResty bind failure after syntax check restores the committed generation');
   const configure = rt.configure.bind(rt);
   let injected = true;
   rt.configure = async (g) => {
@@ -159,6 +178,14 @@ try {
   const original = service.status().processes.xray.pid;
   await invoke('restart');
   assert.notEqual(service.status().processes.xray.pid, original);
+  const dead = rt.children.xray;
+  const exited = once(dead, 'exit');
+  dead.kill('SIGKILL');
+  await exited;
+  assert.equal(service.status().state, 'degraded');
+  await invoke('restart');
+  assert.equal(service.status().state, 'running');
+  pass('unexpected child exit changes status and confirmed restart restores the instance');
   await service.close();
   await service.initialize();
   assert.equal(service.status().state, 'running');
