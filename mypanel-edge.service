@@ -31,7 +31,9 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# A Go wildcard listener may otherwise silently open an IPv6 dual-stack socket.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+SystemCallArchitectures=native
 RestrictNamespaces=yes
 RestrictSUIDSGID=yes
 InaccessiblePaths=/opt/mypanel/private /opt/mypanel/etc /opt/mypanel/data -/run/mypanel-docker -/run/mypanel-host

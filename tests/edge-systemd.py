@@ -295,7 +295,19 @@ assert any(row['op'] == 'xray.apply' and row['ok'] for row in logs)
 assert any(row['op'] == 'xray.validate' and not row['ok'] for row in logs)
 journal = run('journalctl', '-q', '--no-pager', '-u', 'mypanel', '-u', 'mypanel-edge', '-o', 'cat')[0]
 check(all(v not in journal + json.dumps(logs) for v in confidential), 'audit and journal redact all temporary identities')
+wildcard = {**renewal, 'certId': cert['id'], 'bind': 'public'}
+mutate('apply', config=wildcard)
 mutate('start')
+status('running')
+def listeners(file):
+    return [line.split()[1] for line in Path(file).read_text().splitlines()[1:]
+            if line.split()[3] == '0A' and line.split()[1].endswith(':01BB')]
+check(listeners('/proc/net/tcp') == ['00000000:01BB'] and
+      (not Path('/proc/net/tcp6').exists() or not listeners('/proc/net/tcp6')),
+      'public scope is strictly IPv4 even on a dual-stack kernel')
+website(cert)
+mutate('rollback')
+assert listeners('/proc/net/tcp') == ['0100007F:01BB']
 install('disable-edge')
 login()
 status('disabled')
