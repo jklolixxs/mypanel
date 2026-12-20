@@ -229,6 +229,8 @@ export class Lifecycle {
     if (plan.service && plan.installed) {
       os.secure(root, this.app, this.etc);
       await os.activate(this.app, plan.state);
+      if (plan.state.active)
+        requireThat(await healthy(readConfig(this.etc), os.attempts), '恢复后 HTTPS 服务尚未就绪。');
     }
     fs.unlinkSync(pending);
     drop(tx);
@@ -379,18 +381,20 @@ export class Lifecycle {
           '证书超期或时钟异常，请核对系统时间并执行 renew。',
         );
       }
+      const legacy =
+        ['rollback', 'upgrade', 'install'].includes(action) &&
+        !exists(join(next('app'), 'mypanel-edge.service'));
+      if (legacy) {
+        requireThat(!exists(join(priv, 'enabled-edge')), '目标版本不支持联动，请先停用联动再回退。');
+        await os.checkLegacySites?.();
+      }
       await checkpoint();
       if (!fresh) record(tx, 'pending', plan);
       if (fresh) await os.createUser();
       if (plan.service && installed) await os.stop();
       await checkpoint();
-      if (
-        ['rollback', 'upgrade', 'install'].includes(action) &&
-        !exists(join(next('app'), 'mypanel-edge.service'))
-      ) {
-        requireThat(!exists(join(priv, 'enabled-edge')), '目标版本不支持联动，请先停用联动再回退。');
-        await os.checkLegacySites?.();
-      }
+      // A concurrent site edit could have committed between preflight and shutdown.
+      if (legacy && installed) await os.checkLegacySites?.();
       if (
         ['rollback', 'upgrade', 'install'].includes(action) &&
         !exists(join(next('app'), 'lib', 'authenticator.mjs'))

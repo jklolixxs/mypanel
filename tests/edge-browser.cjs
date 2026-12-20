@@ -41,6 +41,7 @@ async function test(engine) {
       await ready();
     };
     async function layout(name, width, height = 960) {
+      if (capture) await p.locator('#notices .toast').first().waitFor({ state: 'hidden' });
       await p.setViewportSize({ width, height });
       await p.waitForTimeout(160);
       const overflow = await p.evaluate(() =>
@@ -73,6 +74,8 @@ async function test(engine) {
     await layout('disabled', 1260);
     await layout('disabled', 320, 740);
     manager.edge.enabled = true;
+    // The worker and displayed gateway state are fixtures. transport.mjs still handles real local TLS.
+    manager.config = { ...manager.config, proxied: true };
     await click('重新检查');
     await ready();
     await layout('empty', 1440);
@@ -118,7 +121,13 @@ async function test(engine) {
     await p.locator('dialog[open]').first().waitFor({ state: 'hidden' });
     await ready();
     await p.getByText('仅错误', { exact: true }).waitFor();
+    await layout('desktop', 1440, 1160);
     for (const w of [1440, 1024, 768, 390, 320]) await layout('running', w, w <= 390 ? 844 : 960);
+    await p.setViewportSize({ width: 1440, height: 960 });
+    await click('切换亮暗主题');
+    await p.locator('html[data-theme=dark]').waitFor();
+    await layout('dark', 1440, 1160);
+    await layout('dark', 390, 844);
     await p.setViewportSize({ width: 1440, height: 960 });
     await click('查看差异');
     await modal().getByText('版本对比', { exact: true }).waitFor();

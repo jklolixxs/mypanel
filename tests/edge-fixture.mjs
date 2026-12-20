@@ -80,7 +80,20 @@ export async function fixture() {
         pid++;
       } else throw new Notice('意外操作', 400);
       revision = id();
-      events.unshift({ at: now, source: 'edge', kind: op, ok: true, label: '操作已完成。' });
+      events.unshift({
+        at: now,
+        source: 'edge',
+        kind: op,
+        ok: true,
+        label: {
+          apply: '配置已提交。',
+          start: '联动已启动。',
+          stop: '联动已停止。',
+          rollback: '已回滚到上一份配置。',
+          restart: '进程已重启。',
+        }[op],
+      });
+      now += 1500;
       return { revision, version: active.version, desired };
     };
     c.edge = true;

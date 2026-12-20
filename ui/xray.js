@@ -146,7 +146,13 @@ function secret(k, label, required, hint, make, maxLength = 160) {
     required,
     hint,
     maxLength,
-    placeholder: required ? '输入或生成' : k === 'privateKey' ? '留空由服务生成或沿用' : '留空沿用当前值',
+    placeholder: required
+      ? '输入或生成'
+      : k === 'privateKey'
+        ? '留空由服务生成或沿用'
+        : k === 'decryption'
+          ? '留空使用默认值或沿用'
+          : '留空沿用当前值',
     extra: (el) => {
       const actions = D('edge-secret-actions');
       const toggle = ib('eye', '显示或隐藏' + label, () => {
@@ -396,7 +402,7 @@ function details(info, state, rollback) {
         ['XHTTP 解密', c.customDecryption ? '自定义参数已保存' : 'none'],
         ['日志级别', c.loglevel === 'error' ? '仅错误' : '警告与错误'],
       ]),
-      link('编辑配置', () => edit(state, info)),
+      link('编辑配置', () => edit(state, info), 'edge-mutate'),
     ),
     pane(
       '配置版本',
@@ -405,7 +411,7 @@ function details(info, state, rollback) {
         previous ? version(previous, '上一版本') : small('再次应用配置后，这里将保留上一版。'),
         previous &&
           row(
-            b('回滚到上一版', rollback, '', 'rotate-ccw'),
+            b('回滚到上一版', rollback, 'edge-mutate', 'rotate-ccw'),
             link('查看差异', () => show('版本对比', changesView(info), 'large')),
           ),
         tip('凭据和私钥不回显。回滚同时恢复该版本的入站凭据和证书。'),
@@ -474,7 +480,8 @@ function logs(initial) {
       if (current === serial) target.replaceChildren(tip(e.message, 'error'));
     }
   }
-  paint();
+  if (initial.error) target.replaceChildren(tip(initial.error, 'error'));
+  else paint();
   const source = select(
     [
       ['', '全部来源'],
@@ -499,9 +506,27 @@ function logs(initial) {
 export async function render() {
   const serial = C.version;
   const tabs = webTabs('xray');
-  let state = await api('xray.status');
+  let state;
+  try {
+    state = await api('xray.status');
+  } catch (e) {
+    if (e.code !== 503) throw e;
+    return stack(
+      tabs,
+      pane(
+        '联动状态',
+        stack(
+          tip('无法连接联动服务。当前无法确认运行状态，未发送任何控制命令。', 'warn'),
+          row(code('sudo systemctl status mypanel-edge.service'), b('重新检查', reload, '', 'refresh-cw')),
+        ),
+      ),
+    );
+  }
   if (!state.enabled) return stack(tabs, disabled());
-  const [info, events] = await Promise.all([api('xray.config'), api('xray.logs')]);
+  const [info, events] = await Promise.all([
+    api('xray.config'),
+    api('xray.logs').catch((e) => ({ rows: [], error: e.message })),
+  ]);
   if (serial !== C.version) return;
   if (info.revision !== state.revision) state = await api('xray.status');
   if (info.revision !== state.revision) throw Error('联动配置正在变化，请刷新后查看最新版本。');
@@ -515,12 +540,13 @@ export async function render() {
     alive = false;
   });
   function controls() {
+    for (const button of main.querySelectorAll('.edge-mutate')) button.disabled = state.state === 'busy';
     const present = !!info.active;
     const p = state.processes;
     const running = state.desired || p.xray.running || p.web.running;
     const buttons = row();
     const action = (k) => () => confirmChange(k, state, info);
-    if (state.state === 'busy') buttons.append(waiting('操作进行中…'));
+    if (state.state === 'busy') buttons.append(waiting('正在' + (names[state.operation] || '校验') + '…'));
     else if (present) {
       if (running)
         buttons.append(
@@ -562,7 +588,6 @@ export async function render() {
     if (state.state === 'stopped') issues.push(tip('配置已保存。启动后，网站和两个入站才会接收请求。'));
     message.replaceChildren(...issues);
   }
-  controls();
   const setup = () => edit(state, info);
   if (info.active) main.append(details(info, state, () => confirmChange('rollback', state, info)));
   else
@@ -577,7 +602,7 @@ export async function render() {
           ),
           row(
             info.certificates.length
-              ? b('创建联动配置', setup, 'primary', 'plus')
+              ? b('创建联动配置', setup, 'primary edge-mutate', 'plus')
               : b('添加证书', () => go('certs'), 'primary', 'shield-check'),
             info.certificates.length ? b('管理证书', () => go('certs')) : null,
             b('管理网站', () => go('sites')),
@@ -586,6 +611,7 @@ export async function render() {
       ),
     );
   main.append(logs(events));
+  controls();
   repeat(async () => {
     if (!alive || !current() || document.querySelector('dialog[open]')) return;
     try {
@@ -599,6 +625,7 @@ export async function render() {
         return reload();
       if (
         fresh.state !== state.state ||
+        fresh.operation !== state.operation ||
         JSON.stringify(fresh.processes) !== JSON.stringify(state.processes) ||
         fresh.logFailure !== state.logFailure ||
         message.dataset.failed
@@ -611,6 +638,7 @@ export async function render() {
       if (alive && current()) {
         message.dataset.failed = '1';
         message.replaceChildren(tip('未能刷新，当前为上次状态。' + e.message, 'warn'));
+        for (const button of main.querySelectorAll('.edge-mutate')) button.disabled = true;
       }
     }
   }, 12000);
