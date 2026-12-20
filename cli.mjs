@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import { join } from 'node:path';
-import { Lifecycle, parse } from './lifecycle.mjs';
-import { Failure, requireThat } from './security.mjs';
+import { join, resolve, dirname } from 'node:path';
+import { Lifecycle, parse, healthy } from './lifecycle.mjs';
+import { Failure, requireThat, readConfig } from './security.mjs';
+import { id, rpc } from './lib/base.mjs';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const name = 'mypanel',
   service = name + '.service',
@@ -58,7 +60,7 @@ function ensureOwnUnit(path) {
     '发现未托管的同名 systemd 文件。',
   );
 }
-const auxiliary = ['web', 'docker', 'host'];
+const auxiliary = ['web', 'docker', 'host', 'edge'];
 const filename = (kind) => 'mypanel-' + kind + '.service';
 const extraUnit = (kind) => '/etc/systemd/system/' + filename(kind);
 const markerFile = (kind) => join(root, 'private', 'enabled-' + kind);
@@ -136,6 +138,122 @@ function writeExtra(kind, app) {
   fs.chmodSync(dest + '.new', 0o644);
   fs.renameSync(dest + '.new', dest);
   system('enable', '--no-reload', name);
+}
+// Only the installer touches systemd. The UI cannot install binaries or select a command.
+function verifyPrograms() {
+  const uid = Number(lookup('passwd')[2]),
+    gid = user();
+  for (const [file, flag, pattern, minimum, label] of [
+    ['/usr/local/openresty/nginx/sbin/nginx', '-V', /openresty\/(\d+\.\d+\.\d+\.\d+)/, '1.31.9.1', 'OpenResty'],
+    ['/usr/local/bin/xray', 'version', /^Xray (\d+\.\d+\.\d+)\b/, '26.11.9', 'Xray'],
+  ]) {
+    let path = '';
+    for (const segment of file.split('/').slice(1)) {
+      path += '/' + segment;
+      const info = stat(path);
+      requireThat(
+        info?.uid === 0 &&
+          !(info.mode & 0o022) &&
+          (path === file ? info.isFile() && !(info.mode & 0o6000) : info.isDirectory()),
+        '请检查 ' + file + ' 及上级目录，需要 root 所有且不可由其他用户写入。',
+      );
+    }
+    const result = spawnSync(file, [flag], {
+      uid,
+      gid,
+      cwd: '/',
+      env: { PATH: '/usr/bin:/bin', LANG: 'C' },
+      timeout: 8000,
+      encoding: 'utf8',
+    });
+    const version = pattern.exec(result.stdout + '\n' + result.stderr)?.[1];
+    const actual = version?.split('.').map(Number) || [];
+    const changes = minimum.split('.').map((v, i) => actual[i] - Number(v));
+    requireThat(
+      result.status === 0 && version && (changes.find((x) => x !== 0) ?? 0) >= 0,
+      '请安装可运行的 ' + label + ' ' + minimum + ' 或兼容的新版本。',
+    );
+  }
+}
+
+const edgeDir = '/var/lib/mypanel-edge',
+  edgePrivate = '/var/lib/private/mypanel-edge';
+function checkEdgeDirectory() {
+  const registered = join(root, 'private', 'edge');
+  if (!stat(registered)) {
+    requireThat(!stat(edgeDir) && !stat(edgePrivate), '拒绝接管已有联动数据目录。');
+    requireThat(!call('getent', ['passwd', 'mypanel-edge'], [0, 2]), '拒绝接管已有联动账号。');
+    fs.mkdirSync(registered, { mode: 0o700 });
+  }
+  trusted(registered, true);
+  const link = stat(edgeDir);
+  requireThat(
+    !link || (link.isSymbolicLink() && resolve(dirname(edgeDir), fs.readlinkSync(edgeDir)) === edgePrivate),
+    '联动状态路径异常。',
+  );
+  requireThat(!stat(edgePrivate) || stat(edgePrivate).isDirectory(), '联动私有目录异常。');
+}
+async function edgeReady(gid) {
+  for (let i = 0; i < 90; i++) {
+    const s = stat('/run/mypanel-edge/control.sock');
+    if (s?.isSocket() && s.gid === gid && (s.mode & 0o777) === 0o660 && s.uid > 0) {
+      try {
+        const result = await rpc('edge', 'status', {}, 2000);
+        if (result.state !== 'busy') return result;
+      } catch {}
+    }
+    await delay(150);
+  }
+  throw new Failure('联动本地接口未就绪，请核对 systemd、端口和文件权限。');
+}
+async function toggleEdge(enabled, app) {
+  const kind = 'edge',
+    marker = markerFile(kind),
+    c = readConfig(join(root, 'etc')),
+    gid = user();
+  const before = stat(marker) ? fs.readFileSync(marker, 'utf8') : '';
+  requireThat(!before || /^MYPANEL_EDGE_ACTIVATION=[a-f0-9]{24}\n$/.test(before), '联动授权文件无效。');
+  if (enabled) {
+    verifyPrograms();
+    checkEdgeDirectory();
+  }
+  const switchTo = async (data) => {
+    if (data) {
+      if (!stat(marker)) fs.writeFileSync(marker, data, { mode: 0o600, flag: 'wx' });
+      writeExtra(kind, app);
+      system('daemon-reload');
+      system('enable', '--no-reload', filename(kind));
+    } else {
+      removeExtra(kind);
+      fs.rmSync(marker, { force: true });
+    }
+    system('daemon-reload');
+    call('systemctl', ['reset-failed', service], [0, 1]);
+    system('restart', service);
+    requireThat(await healthy(c, 55, data ? 'openresty' : 'direct'), '管理入口 HTTPS 检查未通过。');
+    if (data) await edgeReady(gid);
+  };
+  if (
+    enabled === !!before &&
+    !!stat(extraUnit(kind)) === enabled &&
+    (await healthy(c, 2, enabled ? 'openresty' : 'direct'))
+  ) {
+    if (!enabled) return;
+    try {
+      await edgeReady(gid);
+      return;
+    } catch {}
+  }
+  try {
+    await switchTo(enabled ? before || 'MYPANEL_EDGE_ACTIVATION=' + id() + '\n' : '');
+  } catch (e) {
+    try {
+      await switchTo(before);
+    } catch {
+      throw new Failure('切换服务失败，恢复尚未确认，请从本机控制台检查 mypanel。');
+    }
+    throw new Failure((e instanceof Failure ? e.message : '联动切换未完成。') + ' 已恢复原管理入口。');
+  }
 }
 function prepareData(gid) {
   const uid = Number(lookup('passwd')[2]);
@@ -253,6 +371,29 @@ const linux = {
       );
     }
   },
+  purgeEdge() {
+    if (!stat(join(root, 'private', 'edge'))) return;
+    checkEdgeDirectory();
+    if (stat(edgeDir)) fs.unlinkSync(edgeDir);
+    fs.rmSync(edgePrivate, { recursive: true, force: true });
+  },
+  checkLegacySites() {
+    const data = join(root, 'data');
+    if (!stat(data)) return;
+    const uid = Number(lookup('passwd')[2]),
+      gid = user();
+    const embedded = join(root, 'app', 'runtime', 'node');
+    const result = spawnSync(
+      stat(embedded) ? embedded : '/usr/bin/node',
+      [
+        '--input-type=module',
+        '-e',
+        "import fs from 'node:fs'; const file='state/sites.json'; if(fs.existsSync(file)&&JSON.parse(fs.readFileSync(file)).some(s=>s.loopback))process.exit(2);",
+      ],
+      { uid, gid, cwd: data, timeout: 6500, stdio: 'ignore', env: { PATH: '/usr/bin:/bin' } },
+    );
+    requireThat(result.status === 0, '旧版本无法保护仅本机网站。请先移除相关站点配置，保留网站目录再回退。');
+  },
   removeUser() {
     if (lookup('passwd')[0]) {
       user();
@@ -289,6 +430,7 @@ const linux = {
     for (const k of auxiliary) if (stat(extraUnit(k))) system('stop', filename(k));
   },
   toggle(kind, enabled, app) {
+    if (kind === 'edge') return toggleEdge(enabled, app);
     requireThat(['docker', 'host'].includes(kind), '无效管理服务。');
     const marker = markerFile(kind);
     if (enabled) {
@@ -331,7 +473,8 @@ const linux = {
     }
     system('daemon-reload');
   },
-  activate(app, state) {
+  async activate(app, state) {
+    if (wantExtra('edge', app)) checkEdgeDirectory();
     for (const k of auxiliary) writeExtra(k, app);
     const file = join(app, service);
     if (stat(unit)) ensureOwnUnit(unit);
@@ -348,6 +491,7 @@ const linux = {
     if (state.active) {
       call('systemctl', ['reset-failed', service], [0, 1]);
       system('start', service);
+      if (wantExtra('edge', app)) await edgeReady(user());
       if (wantExtra('web', app)) {
         const socket = join(root, 'data', 'gateway', 'admin.sock');
         for (let i = 0; i < 60 && !stat(socket)?.isSocket(); i++)
@@ -383,6 +527,8 @@ async function main() {
     requireThat(Number(version?.[1]) >= 247, '需要 systemd 247 或更高版本。');
     if (options.action === 'enable-docker' || options.action === 'enable-host')
       console.warn('注意！启用后面板管理员可变更宿主机资源，请仅向可信管理员开放。');
+    if (options.action === 'enable-edge' || options.action === 'disable-edge')
+      console.warn('将切换管理入口并重新登录。联动仅管理专用实例，停用会中断关联业务。');
     console.warn('警告！监听 0.0.0.0，可能公网可达。请在防火墙和安全组仅允许管理来源。');
   }
   process.umask(0o077);
@@ -411,7 +557,9 @@ async function main() {
           '    Docker 管理  ' +
           enabled('docker') +
           '    主机管理  ' +
-          enabled('host'),
+          enabled('host') +
+          '    OpenResty / Xray  ' +
+          enabled('edge'),
       );
       if (!stat(extraUnit('docker')) || !stat(extraUnit('host')))
         console.log('按需在服务器上执行 sudo bash /opt/mypanel/app/install enable-docker 或 enable-host。');

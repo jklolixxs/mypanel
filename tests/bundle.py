@@ -47,7 +47,7 @@ def package(output, runtime=None, caddy=None):
                 if not member.isfile():
                     raise ValueError('Invalid Caddy distribution')
                 files[dest] = web.extractfile(member).read()
-        for service in ('mypanel', 'mypanel-docker', 'mypanel-host', 'mypanel-web'):
+        for service in ('mypanel', 'mypanel-docker', 'mypanel-host', 'mypanel-web', 'mypanel-edge'):
             name = service+'.service'
             files[name] = files[name].replace(b'ExecStart=/usr/bin/', b'ExecStart=/opt/mypanel/app/runtime/')
     files['SHA256SUMS'] = sums(files)

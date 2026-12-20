@@ -15,6 +15,7 @@ StateDirectoryMode=0700
 RuntimeDirectory=mypanel-edge
 RuntimeDirectoryMode=0750
 WorkingDirectory=/var/lib/mypanel-edge
+EnvironmentFile=/opt/mypanel/private/enabled-edge
 ExecStart=/usr/bin/node /opt/mypanel/app/manager.mjs edge
 UMask=0077
 NoNewPrivileges=yes

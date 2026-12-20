@@ -38,6 +38,7 @@ const nav = [
     [
       ['sites', '网站'],
       ['certs', '证书'],
+      ['xray', 'Xray 联动'],
       ['dns', 'DNS 管理'],
       ['templates', '模板'],
       ['runtime', '运行环境'],
@@ -312,6 +313,7 @@ function quickFind() {
     home: '首页 系统信息 负载 备忘录 监测',
     apps: '应用商店 WordPress 安装',
     sites: '建站 反代 反向代理 重定向 静态 Caddy',
+    xray: 'OpenResty REALITY Vision XHTTP 联动 配置 回滚 启停 日志',
     certs: 'SSL TLS HTTPS PEM 自签 续期',
     dns: '解析 记录 Cloudflare',
     runtime: 'Node.js Python PHP',
@@ -553,6 +555,7 @@ async function render() {
     home: 'dashboard',
     monitor: 'dashboard',
     sites: 'sites',
+    xray: 'xray',
     certs: 'sites',
     dns: 'sites',
     templates: 'sites',

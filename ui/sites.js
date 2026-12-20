@@ -48,6 +48,7 @@ import { domainMatches } from './reference.js';
 export const websiteTabs = [
   ['sites', '网站'],
   ['certs', '证书'],
+  ['xray', 'Xray 联动'],
   ['dns', 'DNS 管理'],
   ['templates', '模板'],
   ['runtime', '运行环境'],

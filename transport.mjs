@@ -1,5 +1,6 @@
 import { panel } from './panel.mjs';
 import { createServer } from 'node:https';
+import { isIP } from 'node:net';
 
 export function makeServer(config, handler = panel(config)) {
   const hosts = new Set([config.host, '127.0.0.1', 'localhost'].map((h) => h + ':' + config.port));
@@ -16,6 +17,14 @@ export function makeServer(config, handler = panel(config)) {
       handshakeTimeout: 7000,
     },
     (req, res) => {
+      if (config.proxied) {
+        const peer = req.headers['x-mypanel-peer'];
+        const protocol = req.headers['x-mypanel-tls'];
+        if (req.socket.remoteAddress || !isIP(peer) || !['TLSv1.2', 'TLSv1.3'].includes(protocol))
+          return res.writeHead(403).end();
+        req.panelPeer = peer;
+        req.panelProtocol = protocol;
+      }
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader(
         'Content-Security-Policy',
@@ -32,7 +41,10 @@ export function makeServer(config, handler = panel(config)) {
         return res.writeHead(308, { Location: base }).end();
       if (!req.url.startsWith(base)) return res.writeHead(404).end();
       const route = req.url.slice(base.length);
-      if (route === 'health' && req.method === 'GET') return res.writeHead(204).end();
+      if (route === 'health' && req.method === 'GET') {
+        res.setHeader('X-Mypanel-Gateway', config.proxied ? 'openresty' : 'direct');
+        return res.writeHead(204).end();
+      }
       Promise.resolve()
         .then(() => handler(req, res, route))
         .catch(() => {

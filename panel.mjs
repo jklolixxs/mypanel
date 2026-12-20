@@ -30,6 +30,7 @@ for (const name of [
   'terminal',
   'database',
   'workspace',
+  'xray',
 ])
   types.set(name + '.js', 'text/javascript; charset=utf-8');
 for (const name of ['workspace', 'term']) types.set(name + '.css', 'text/css; charset=utf-8');
@@ -263,7 +264,7 @@ export function panel(config, { now = Date.now, serve = assets(), read, manager 
   const limit = limiter(now),
     store = sessions(now, manager);
   const cookie = '__Secure-mypanel=';
-  function describe(s, socket) {
+  function describe(s, req) {
     return {
       csrf: s.csrf,
       totp: factor.enabled,
@@ -275,7 +276,7 @@ export function panel(config, { now = Date.now, serve = assets(), read, manager 
       settings: manager.settings,
       fingerprint: config.x509.fingerprint256,
       validTo: config.x509.validTo,
-      tls: socket.getProtocol(),
+      tls: req.panelProtocol || req.socket.getProtocol(),
     };
   }
   const flags = '; Path=/' + config.entry + '/; Secure; HttpOnly; SameSite=Strict';
@@ -284,7 +285,7 @@ export function panel(config, { now = Date.now, serve = assets(), read, manager 
     const h = req.headers,
       method = req.method,
       host = h.host,
-      ip = req.socket.remoteAddress;
+      ip = req.panelPeer || req.socket.remoteAddress;
     const reply = (status, data) => {
       if (res.destroyed) return;
       const out = data === undefined ? '' : JSON.stringify(data);
@@ -338,7 +339,7 @@ export function panel(config, { now = Date.now, serve = assets(), read, manager 
         );
       const key = store.open(host, id, ip, h['user-agent']);
       res.setHeader('Set-Cookie', cookie + key + flags + '; Max-Age=28800');
-      return reply(200, describe(store.get(key, host), req.socket));
+      return reply(200, describe(store.get(key, host), req));
     }
     const s = store.get(id, host);
     if (!s) return reply(401);
@@ -415,7 +416,7 @@ export function panel(config, { now = Date.now, serve = assets(), read, manager 
       return reply(200, { ok: true });
     }
     if (h['x-panel-background'] !== '1') s.last = now();
-    if (path === 'api/session') return reply(200, describe(s, req.socket));
+    if (path === 'api/session') return reply(200, describe(s, req));
     if (path === 'api/overview') return reply(200, await read());
     if (active >= 12) return reply(429, { error: '请求过多，请稍后重试。' });
     active++;

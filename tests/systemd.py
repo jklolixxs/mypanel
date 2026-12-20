@@ -125,13 +125,13 @@ def sign_in(summary):
 
 
 def absent():
-    units = [UNIT, *(UNIT.parent / ('mypanel-' + k + '.service') for k in ('web', 'docker', 'host'))]
+    units = [UNIT, *(UNIT.parent / ('mypanel-' + k + '.service') for k in ('web', 'docker', 'host', 'edge'))]
     return (not os.path.lexists(ROOT)
             and all(not os.path.lexists(unit) and not os.path.lexists(str(unit)+'.d')
                     and not os.path.lexists(str(unit)+'.new')
                     and run('systemctl', 'show', '--value', '-p', 'LoadState', unit.name)[0].strip() == 'not-found'
                     for unit in units)
-            and all(not os.path.lexists('/run/mypanel-'+k) for k in ('host', 'docker'))
+            and all(not os.path.lexists('/run/mypanel-'+k) for k in ('host', 'docker', 'edge', 'gateway'))
             and all(subprocess.run(['getent', k, 'mypanel'], env=ENV, stdout=subprocess.DEVNULL,
                                    timeout=10).returncode == 2 for k in ('passwd', 'group')))
 

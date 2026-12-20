@@ -2251,3 +2251,190 @@ dialog.finder input.find-input:focus {
     font-size: 16px;
   }
 }
+
+/* Xray and OpenResty share a route, but have independent process states. */
+.edge-disabled {
+  display: flex;
+  gap: 20px;
+  padding: 18px 0;
+  align-items: flex-start;
+  max-width: 710px;
+}
+.edge-disabled .stack {
+  gap: 10px;
+}
+.edge-glyph,
+.edge-symbol {
+  color: var(--blue);
+  background: var(--tint);
+  border-radius: 9px;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.edge-path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, .55fr) minmax(0, 1fr) minmax(0, 1.45fr);
+  background: var(--soft);
+  border-radius: 8px;
+  align-items: center;
+  padding: 17px clamp(15px, 3vw, 60px);
+  column-gap: 16px;
+}
+.edge-endpoint {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.edge-endpoint > div { min-width: 0; }
+.edge-endpoint small,
+.edge-process small,
+.edge-version small {
+  display: block;
+  margin-top: 3px;
+}
+.edge-symbol {
+  width: 38px;
+  height: 38px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.edge-endpoint.ok .edge-symbol { color: var(--teal); }
+.edge-endpoint strong { color: var(--text); }
+.edge-join {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  white-space: nowrap;
+  margin-right: 10px;
+}
+.edge-join::before,
+.edge-join::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.edge-join .ic { order: 3; }
+.edge-branches {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.edge-branches .edge-endpoint { position: relative; padding-left: 19%; }
+.edge-branches .edge-endpoint::before,
+.edge-branches .edge-endpoint::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  width: 10%;
+  height: calc(50% + 8px);
+  top: 50%;
+  border-left: 1px solid var(--muted);
+  border-top: 1px solid var(--muted);
+  border-radius: 7px 0 0;
+  opacity: .6;
+}
+.edge-branches .edge-endpoint:last-child::before {
+  top: -8px;
+  border-top: 0;
+  border-bottom: 1px solid var(--muted);
+  border-radius: 0 0 0 7px;
+}
+.edge-branches .edge-endpoint:first-child::after {
+  left: -3%;
+  width: 9%;
+  height: 0;
+  border-left: 0;
+  top: calc(100% + 8px);
+}
+.edge-branches .edge-endpoint:last-child::after { display: none; }
+.edge-processes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+}
+.edge-process { padding: 1px 16px; }
+.edge-process:first-child { padding-left: 0; }
+.edge-process:last-child { padding-right: 0; }
+.edge-process + .edge-process { border-left: 1px solid var(--line); }
+.edge-details { grid-template-columns: minmax(0,1.18fr) minmax(0,1fr); }
+.edge-version {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-items: center;
+  gap: 12px;
+}
+.edge-version + .edge-version {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.edge-message:not(:empty) { display: grid; gap: 10px; }
+.edge-editor .controls {
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 14px 24px;
+}
+.edge-section, .edge-editor .controls > :is(.tip,.form-error) {
+  grid-column: 1 / -1;
+}
+.edge-section {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.edge-section strong { font-size: 15px; }
+.edge-editor .field + .edge-section {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 15px;
+}
+.edge-editor .field { align-content: start; }
+.edge-editor .modal-foot small { margin-right: auto; }
+.edge-secret {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+}
+.edge-secret-actions { display: flex; }
+.edge-confirm .check-line { flex-wrap: nowrap; }
+@media (max-width: 1080px) {
+  .edge-details { grid-template-columns: minmax(0, 1fr); }
+  .edge-path { column-gap: 7px; padding-inline: 12px; }
+  .edge-endpoint { gap: 8px; }
+  .edge-join { margin-right: 3px; }
+}
+@media (max-width: 780px) {
+  .edge-editor .controls, .edge-processes { grid-template-columns: minmax(0, 1fr); }
+  .edge-process { padding: 8px 0; }
+  .edge-process + .edge-process { border-left: 0; border-top: 1px solid var(--line); }
+  .edge-path { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .edge-join { margin-left: 10px; gap: 11px; }
+  .edge-join .ic { order: -1; transform: rotate(90deg); }
+  .edge-join::before,.edge-join::after { display: none; }
+  .edge-branches { margin: 7px 0 0 18px; gap: 10px; }
+  .edge-branches .edge-endpoint { padding-left: 24px; }
+  .edge-branches .edge-endpoint::before,
+  .edge-branches .edge-endpoint:last-child::before {
+    inset: auto auto 50% 0;
+    width: 17px;
+    height: calc(100% + 10px);
+    border: 0;
+    border-bottom: 1px solid var(--muted);
+    border-left: 1px solid var(--muted);
+    border-radius: 0 0 0 6px;
+  }
+  .edge-branches .edge-endpoint:first-child::before { height: calc(50% + 14px); }
+  .edge-branches .edge-endpoint:first-child::after { display: none; }
+  .edge-details .pairs { column-gap: 12px; }
+}
+@media (max-width: 520px) {
+  .edge-disabled { padding: 2px 0; }
+  .edge-disabled .edge-glyph { display: none; }
+  .edge-details .pairs dd, .edge-details .pairs dt { font-size: 13px; }
+  .edge-editor .modal-foot small { display: none; }
+}

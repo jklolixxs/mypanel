@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWED_MODES = {'install', 'runtime/node', 'runtime/caddy'}
 BINARIES = {'runtime/node', 'runtime/caddy'}
 RUNTIME = BINARIES | {'runtime/LICENSE', 'runtime/CADDY-LICENSE'}
-SERVICES = {'mypanel.service', 'mypanel-web.service', 'mypanel-host.service', 'mypanel-docker.service'}
+SERVICES = {'mypanel.service', 'mypanel-web.service', 'mypanel-host.service', 'mypanel-docker.service', 'mypanel-edge.service'}
 
 
 def check(valid, error):

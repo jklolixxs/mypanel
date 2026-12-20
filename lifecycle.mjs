@@ -44,6 +44,8 @@ export function releaseFiles(dir) {
       'lib/edge-profile.mjs',
       'lib/edge-runtime.mjs',
       'lib/edge-service.mjs',
+      'lib/panel-proxy.mjs',
+      'ui/xray.js',
       'lib/authenticator.mjs',
       'vendor/otp.cjs',
       'lib/alerts.mjs',
@@ -100,7 +102,7 @@ export function manifest(dir = source) {
 export function verify(dir = source) {
   requireThat(manifest(dir) === fs.readFileSync(join(dir, 'SHA256SUMS'), 'utf8'), '安装文件或清单不完整。');
 }
-export async function healthy(c, attempts = 40) {
+export async function healthy(c, attempts = 40, gateway) {
   for (let n = 0; n < attempts; n++) {
     const ok = await new Promise((resolve) => {
       const req = get(
@@ -116,7 +118,11 @@ export async function healthy(c, attempts = 40) {
         },
         (res) => {
           res.resume();
-          resolve(res.statusCode === 204 && res.socket.authorized);
+          resolve(
+            res.statusCode === 204 &&
+              res.socket.authorized &&
+              (!gateway || res.headers['x-mypanel-gateway'] === gateway),
+          );
         },
       );
       req.on('error', () => resolve(false));
@@ -157,6 +163,8 @@ export function parse(args) {
   const basic = [
     'enable-host',
     'disable-host',
+    'enable-edge',
+    'disable-edge',
     'enable-docker',
     'disable-docker',
     'status',
@@ -167,8 +175,7 @@ export function parse(args) {
     'upgrade',
     'rollback',
   ];
-  if (action === 'reset' && rest.length === 1 && rest[0] === '--clear-totp')
-    return { action, clearTotp: true };
+  if (action === 'reset' && rest.length === 1 && rest[0] === '--clear-totp') return { action, clearTotp: true };
   if (action === 'purge') {
     requireThat(
       rest.length === 1 && rest[0] === '--confirm-delete-mypanel',
@@ -235,8 +242,7 @@ export class Lifecycle {
     if (action === 'install' || action === 'upgrade' || action === '--dry-run') verify(this.pack);
     if (action === '--dry-run')
       return {
-        message:
-          '清单、运行时和参数检查通过。计划写入 /opt/mypanel，创建专用用户和 systemd 单元。未改动系统。',
+        message: '清单、运行时和参数检查通过。计划写入 /opt/mypanel，创建专用用户和 systemd 单元。未改动系统。',
       };
     requireThat(!clearTotp || action === 'reset', '仅可在重置账号时解除动态码。');
     requireThat(action !== 'reset' || tty, '重置需要可信终端，不允许重定向。');
@@ -263,18 +269,25 @@ export class Lifecycle {
             : '服务未就绪，请检查占用、证书和 systemd。',
       };
     }
-    if (/^(enable|disable)-(host|docker)$/.test(action)) {
+    if (/^(enable|disable)-(host|docker|edge)$/.test(action)) {
       requireThat(installed && version2(app), '请先安装或升级到管理版。');
       const [switchTo, kind] = action.split('-');
+      if (kind === 'edge') {
+        verify(app);
+        requireThat(exists(join(app, 'mypanel-edge.service')), '请先升级到支持联动的版本。');
+      }
       await os.toggle(kind, switchTo === 'enable', app);
       return {
         message:
-          (kind === 'host' ? '主机' : 'Docker') + '管理已' + (switchTo === 'enable' ? '启用。' : '停用。'),
+          (kind === 'edge' ? 'OpenResty 与 Xray 联动' : kind === 'host' ? '主机' : 'Docker') +
+          '管理已' +
+          (switchTo === 'enable' ? '启用。' : '停用。'),
       };
     }
     if (action === 'purge') {
       requireThat(!installed, '请先运行 uninstall，再确认清除。');
       await os.beforePurge?.();
+      await os.purgeEdge?.();
       await os.removeUser();
       drop(root);
       return { message: '已清除 mypanel 目录、账号及本地备份。' };
@@ -373,6 +386,13 @@ export class Lifecycle {
       await checkpoint();
       if (
         ['rollback', 'upgrade', 'install'].includes(action) &&
+        !exists(join(next('app'), 'mypanel-edge.service'))
+      ) {
+        requireThat(!exists(join(priv, 'enabled-edge')), '目标版本不支持联动，请先停用联动再回退。');
+        await os.checkLegacySites?.();
+      }
+      if (
+        ['rollback', 'upgrade', 'install'].includes(action) &&
         !exists(join(next('app'), 'lib', 'authenticator.mjs'))
       ) {
         requireThat(
@@ -391,7 +411,8 @@ export class Lifecycle {
         os.secure(root, app, etc);
         await os.activate(app, { active: true, enabled: true });
         requireThat(
-          (await healthy(c, os.attempts)) && os.state().active,
+          (await healthy(c, os.attempts, exists(join(priv, 'enabled-edge')) ? 'openresty' : undefined)) &&
+            os.state().active,
           'HTTPS 启动失败。检查端口占用、证书、权限和服务日志后重试。',
         );
       }
