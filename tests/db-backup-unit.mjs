@@ -58,3 +58,18 @@ test('Redis import preserves empty databases, empty keys, binary bytes and TTLs'
     assert.deepEqual(fs.readFileSync(join(db.backups, backup.id)), encode(records));
   }
 });
+
+test('Redis backup and restore distinguish zero remaining milliseconds from a persistent key', async (t) => {
+  const { db, call } = fixture(t);
+  const records = [['61', -1, '00ff'], ['62', 0, 'aa'], ['63', 15, 'bb']];
+  const writes = [];
+  db.redis = async (_row, name, args) => {
+    if (name === '0') return ['0', records];
+    if (args[0] === 'DBSIZE') return 0;
+    writes.push(args.slice(3));
+  };
+  const backup = await call('backup', { name: '0' });
+  assert.deepEqual(fs.readFileSync(join(db.backups, backup.id)), encode(records));
+  assert.deepEqual(await call('restore', { backup: backup.id, name: '1' }), { name: '1' });
+  assert.deepEqual(writes, [['61', '0', '00ff'], ['62', '1', 'aa'], ['63', '15', 'bb']]);
+});
