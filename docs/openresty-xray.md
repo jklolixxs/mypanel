@@ -319,10 +319,12 @@ MP_ENGINE=all node tests/edge-browser.cjs
 | 测试文件 | 环境和覆盖 |
 | --- | --- |
 | [tests/edge-api.mjs](../tests/edge-api.mjs) | 真实 HTTPS 会话、同源校验、CSRF、限流、确认过期与重复、站点锁与关联、审计不可写、告警与恢复 |
+| [tests/file-write-failures.mjs](../tests/file-write-failures.mjs) | 原子重命名被拒绝时保留原文件，仅 Windows 开发环境对同一路径短暂占用做有限重试。Linux 仍直接报错 |
 | [tests/edge-browser.cjs](../tests/edge-browser.cjs) | Chromium、Firefox、WebKit，表单校验、取消确认、凭据保留、启停、回滚、损坏版本、深色模式与 320–1440 像素布局 |
 | [tests/edge-linux.mjs](../tests/edge-linux.mjs) | 一次性 Linux 来宾，非 root 且有绑定回环 443 的权限。运行 `node tests/edge-linux.mjs --isolated`，需要 OpenSSL 和两个真实程序。覆盖语法检查、并发、端口竞态、回滚、异常退出和损坏恢复。权限错误另用故障注入 |
 | [tests/edge-systemd.py](../tests/edge-systemd.py) | 新 Debian 12 amd64 虚拟机，主机名 `mypanel-edge-lab`，仅有 `lo`。预装指定依赖，在离线发行包解包目录以 root 运行 `python3 -I tests/edge-systemd.py --isolated`。包含真实 API、TLS、网站、两种客户端流量、并发、系统权限、证书重载与清除 |
 | [tests/systemd.py](../tests/systemd.py) | 另一台全新来宾内独立运行。验证默认安装、原路由、监控、网站、身份重置、失败恢复和卸载。详见[构建与回归](build.md) |
+| [tests/edge-upgrade.py](../tests/edge-upgrade.py) | 与联动集成测试相同的全新独立环境。运行 `python3 -I tests/edge-upgrade.py --isolated /mnt/mypanel-v2.0.1-linux-x64.tar.gz`，使用固定摘要的上一发行包，覆盖地址保留、降级保护、丢失依赖和保留重装 |
 
 **本次实测** 使用 Debian 12、Node.js 24.24.0、Caddy 2.11.9、OpenResty 1.31.9.1、Xray 26.11.9。独立 systemd 测试通过 41 项默认安装检查与 25 项联动检查。测试域名和凭据临时生成，网站、Vision 和 XHTTP 在无外网来宾内共同访问受控测试服务。另在无默认路由、只向测试宿主的回环端口转发管理流量的来宾中，三种浏览器均通过 HTTP/2 操作真实服务。复测了从 2.0.1 升级和回退、管理代理缺失后的 HTTPS 恢复，以及停用再授权。
 

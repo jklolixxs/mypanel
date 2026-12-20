@@ -12,7 +12,7 @@ import sys
 import time
 import uuid
 
-if (__name__ != '__main__' or sys.argv[1:] != ['--isolated'] or os.getuid() != 0
+if (__name__ != '__main__' or sys.argv[1:] != ['--isolated'] or os.getuid() != 0 or not __debug__
         or socket.gethostname() != 'mypanel-edge-lab' or {n for _, n in socket.if_nameindex()} != {'lo'}):
     raise RuntimeError('Only supported in a new isolated mypanel-edge-lab VM without a network adapter')
 os.umask(0o077)
@@ -22,7 +22,8 @@ checks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checks)
 run, check = checks.run, checks.check
 root = Path('/opt/mypanel')
-assert not root.exists() and not Path('/var/lib/mypanel-edge').exists()
+assert checks.absent() and not os.path.lexists('/var/lib/mypanel-edge')
+assert not os.path.lexists('/var/lib/private/mypanel-edge')
 assert Path('/usr/local/openresty/nginx/sbin/nginx').is_file() and Path('/usr/local/bin/xray').is_file()
 
 

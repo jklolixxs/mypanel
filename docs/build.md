@@ -78,7 +78,7 @@ sudo unshare --net python3 -I tests/systemd.py --isolated --bench
 
 先用 `node tests/edge-api.mjs` 和 `MP_ENGINE=all node tests/edge-browser.cjs` 在本地验证 API 与页面。后者可设置 `MP_CAPTURE` 输出桌面、表单和深色移动布局等界面示例，使用临时身份和模拟进程数据。仓库的最后 3 张预览来自该夹具。
 
-在两台独立、可丢弃的 Linux 来宾中分别运行真实进程故障演练与 systemd 集成。详细条件见[复测脚本](openresty-xray.md#复测脚本)。需要预先准备两个独立程序，`tests/bundle.py` 不把它们打入面板包。工具源码和固定摘要见 [edge-deps.py](../tools/edge-deps.py)。禁止在有业务、现有 Xray 配置或真实节点的系统上执行集成测试。
+在相互独立、可丢弃的 Linux 来宾中分别运行真实进程故障演练、systemd 集成和 2.0.1 升级测试。详细条件见[复测脚本](openresty-xray.md#复测脚本)。需要预先准备两个独立程序，`tests/bundle.py` 不把它们打入面板包。工具源码和固定摘要见 [edge-deps.py](../tools/edge-deps.py)。禁止在有业务、现有 Xray 配置或真实节点的系统上执行集成测试。
 
 ## 管理功能集成环境
 
