@@ -175,14 +175,17 @@ website(cert)
 check(True, 'REALITY to OpenResty to website, TLS, route boundaries, original IP and site protections')
 
 def data_plane():
-    # Only a documentation address, assigned to lo in this disposable guest. No default route or other NIC.
+    # An isolated /32 from the IETF protocol assignment block. TEST-NET is intentionally blocked by Xray.
     import subprocess
     import threading
     import http.server
     import concurrent.futures
     import tempfile
-    destination = '192.0.2.50'
+    assert {n for _, n in socket.if_nameindex()} == {'lo'}
+    assert not run('ip', '-4', 'route', 'show', 'default')[0].strip()
+    destination = '192.0.0.128'
     run('ip', 'address', 'add', destination+'/32', 'dev', 'lo')
+    assert 'dev lo' in run('ip', '-4', 'route', 'get', destination)[0]
     challenge = secrets.token_bytes(32768)
     class Target(http.server.BaseHTTPRequestHandler):
         def log_message(self, *args):
