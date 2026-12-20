@@ -1,15 +1,15 @@
-# 安装与维护 mypanel 2.0.1
+# 安装与维护 mypanel 2.1.0
 
-[下载发行包](https://github.com/jklolixxs/mypanel/releases/tag/v2.0.1) · [VPS 快速安装](../README.md#快速安装) · [操作手册](guide.md) · [安全与备份](security.md)
+[下载发行包](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0) · [VPS 快速安装](../README.md#快速安装) · [操作手册](guide.md) · [安全与备份](security.md)
 
 **公网风险**  服务从首次启动就监听 `0.0.0.0`。请先在安全组和主机防火墙收紧入站规则，保留现有 SSH 通道，安装后仅对可信管理来源放行选中的单个 TCP 端口。脚本不会修改防火墙、现有站点或 Docker。随机入口和端口不能替代身份验证及访问控制。
 
 ## 安装到目标 Linux 主机
 
-推荐使用 `mypanel-v2.0.1-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
+推荐使用 `mypanel-v2.1.0-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
 
 - 基本依赖包括运行中的 systemd 247+、Bash、OpenSSL 3、GNU coreutils、grep、flock、getent、系统用户管理工具、`/usr/sbin/nologin` 和可信、可执行的 `/opt`。
-- `mypanel-v2.0.1-source.tar.gz` 不带 Linux 运行时。使用源码安装时需系统提供 `/usr/bin/node` 22.18 或更高版本。网站管理需要兼容的 `/usr/bin/caddy`，建议与离线包使用同一版本。缺少 Caddy 时源码版不启用网站服务。
+- `mypanel-v2.1.0-source.tar.gz` 不带 Linux 运行时。使用源码安装时需系统提供 `/usr/bin/node` 22.18 或更高版本。网站管理需要兼容的 `/usr/bin/caddy`，建议与离线包使用同一版本。缺少 Caddy 时源码版不启用网站服务。
 - 新装默认启动 HTTPS 管理服务和独立的网站服务。没有站点时 Caddy 只监听本机 Unix 套接字。脚本不会自动安装 Docker，也不接管已有网站、数据库或 Web 服务。升级 v1 请直接查看[升级和回退](#升级和回退)。
 
 1. 使用可信渠道传输压缩包和摘要，在管理员独占的新目录核对摘要。将摘要与另一个可信来源的发布值比对，同一来源的摘要只能检出文件损坏。不要直接运行网络脚本。
@@ -17,8 +17,8 @@
 
 ```bash
 set -e
-sha256sum -c mypanel-v2.0.1-linux-x64.tar.gz.sha256
-tar -xzf mypanel-v2.0.1-linux-x64.tar.gz
+sha256sum -c mypanel-v2.1.0-linux-x64.tar.gz.sha256
+tar -xzf mypanel-v2.1.0-linux-x64.tar.gz
 cd mypanel
 bash install --dry-run --host panel.example.org
 sudo bash install --host panel.example.org
@@ -32,6 +32,8 @@ sudo bash install --host panel.example.org
 省略 `--host` 时摘要使用 `127.0.0.1`，适合服务器本地访问。可通过同端口的安全隧道使用此地址。仍监听全部 IPv4。直接远程访问前要用 `renew --host` 写入真实管理地址，再核对新指纹。只接受本机地址、localhost 和配置的访问主机及实际端口。不要与不受信任的其他 HTTPS 应用共用同一主机名。
 
 ## 启用管理功能
+
+**OpenResty 与 Xray 联动默认关闭。** 发行包内含可选组件的安装工具，两项程序需另行准备。请按[联动部署说明](openresty-xray.md#部署)检查平台、端口与版本。授权后管理入口改由独立 OpenResty 代理，原端口和路径不变，需重新登录。首次业务配置和后续控制在 **网站 → Xray 联动** 完成，不需要授权 Docker 或主机管理。
 
 在首次安装和 v1 升级后，主机与 Docker 管理默认关闭。建议先在 **面板设置 → 安全与会话** 启用[验证器两步验证](guide.md#两步验证)，核对时钟并测试第二次登录。下面的命令在可信 SSH 终端执行，按需选用。启用后，浏览器内的管理员能修改对应资源。**Docker 管理和主机管理均属于高权限操作**。请先限制管理端口的访问来源。按需使用 SSH 终端无需启用这两项服务。
 
@@ -80,6 +82,8 @@ sudo bash /opt/mypanel/app/install status
 
 ### 备份和恢复
 
+启用联动时还需单独备份 [Xray 与 OpenResty 的私有状态目录](openresty-xray.md#停用与恢复)。它在安装目录之外，含版本与密钥。程序回退、面板身份备份和站点快照均不能替代该备份。
+
 **区分面板身份、站点内容和业务数据。** 两步验证绑定单独位于 `data/authenticator.json`，不随下述配置备份切换。 `install backup` 只保存 `/opt/mypanel/etc` 中的面板身份、证书与可选上游许可清单。输出目录为 `/opt/mypanel/private/backup`，由 root 独享，会覆盖上一次快照。请通过已有的受控加密渠道保存快照和可信安装包。不得将其放入公开网站或源码。
 
 - 静态站点可在 **面板设置 → 快照** 创建、下载和导入快照。恢复到新目录，核对后再发布。
@@ -90,7 +94,9 @@ sudo bash /opt/mypanel/app/install status
 
 ### 升级和回退
 
-支持从 mypanel 2.0.0 或 v1 升级。保留原始安装包，完成面板及业务备份，在全新目录解压和校验 v2 包。不要手动覆盖 `app`，也不要从已安装目录运行 upgrade。
+支持从 mypanel 2.0.1、2.0.0 或 v1 升级。保留原始安装包，完成面板及业务备份，在全新目录解压和校验 2.1.0 包。不要手动覆盖 `app`，也不要从已安装目录运行 upgrade。
+
+回退至不支持联动的程序前，先完成[停用与恢复](openresty-xray.md#停用与恢复)。保留的仅本机网站配置必须先移除，以免旧版将回环站点公开。请始终从 2.1.0 解包目录执行跨版本回退。
 
 ```bash
 # 从已验证的 v2 解包目录 mypanel 执行
@@ -104,6 +110,8 @@ sudo bash install status
 程序、单元与运行时一起切换，保留地址、密码、证书和数据。启动检查不通过时自动尝试恢复。上一程序存于 `private/previous`，后续升级会替换该槽位。手动回退请在保留的 **v2 解包目录** 运行 `sudo bash install rollback`。如已启用两步验证，先收紧网络访问并在安全与会话中解除绑定。v2 控制器会阻止在已绑定时直接切回不识别动态码的版本。回退至 v1 会关闭 v2 的网站和管理服务，保留管理数据，独立容器仍可能运行。重新切回 v2 仍请使用 v2 包的 rollback 命令。程序回退不会撤销数据库写入、外部服务或主机设置。
 
 ### 卸载
+
+启用联动后，普通卸载会停止专用进程并保留授权及版本。若复装时不希望自动恢复原有运行意图，请提前在面板中停止联动并执行 `disable-edge`。确认清除还会删除本机联动状态目录。独立安装的 OpenResty 和 Xray 程序保留。
 
 从保存的可信解包目录执行，确保需要的备份已经转移到目录外。
 

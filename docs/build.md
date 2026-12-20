@@ -25,15 +25,15 @@ bash -n install
 shellcheck install
 bash install --dry-run --host panel.example.org
 
-python3 -I tests/bundle.py ../mypanel-v2.0.1-source.tar.gz
-python3 -I tests/bundle.py ../mypanel-v2.0.1-linux-x64.tar.gz \
+python3 -I tests/bundle.py ../mypanel-v2.1.0-source.tar.gz
+python3 -I tests/bundle.py ../mypanel-v2.1.0-linux-x64.tar.gz \
   --runtime /path/to/node-v24.24.0-linux-x64.tar.xz \
   --caddy /path/to/caddy_2.11.9_linux_amd64.tar.gz
 ```
 
 - 对已经收到的发布包只做校验。请勿在校验失败后重新生成清单。
 - `lib/release.mjs` 和 `lifecycle.mjs` 定义程序白名单。打包器另加入 README，以及 tests、tools、docs 根层中指定类型的文本文件。开发缓存、截图、历史归档、测试凭据、运行数据和 node_modules 均不打入安装包。
-- 离线构建先核对两个上游压缩包的固定 SHA-256，仅提取预期的运行时与许可文件，替换四个服务定义中的运行时路径，重新生成包内清单。`install` 在执行离线运行时之前再次核对二进制摘要。
+- 离线构建先核对两个上游压缩包的固定 SHA-256，仅提取预期的运行时与许可文件，替换五个服务定义中的运行时路径，重新生成包内清单。`install` 在执行离线运行时之前再次核对二进制摘要。
 - 打包器以固定成员顺序、时间、权限和 gzip 头写入 USTAR，随后逐项回读。目标文件必须不存在。同一环境、源码、依赖下可构建两次比较哈希。`.sha256` 中的文件名应与实际包名一致。
 - 程序对应源码按 [GPL v3](../LICENSE) 交付。分发时请保留 [NOTICE](../NOTICE.md)、运行时许可、第三方许可和构建脚本。
 
@@ -41,7 +41,7 @@ python3 -I tests/bundle.py ../mypanel-v2.0.1-linux-x64.tar.gz \
 
 ```bash
 set -e
-for name in https lifecycle files operations alerts analytics db-table-unit tasks-target route-unit availability factor usage monitor-start db-backup-unit db-state-unit db-records-unit alert-missing usage-failures file-write-failures snapshot-failures dns-unit
+for name in https lifecycle files operations alerts analytics db-table-unit tasks-target route-unit availability factor usage monitor-start db-backup-unit db-state-unit db-records-unit alert-missing usage-failures file-write-failures snapshot-failures dns-unit edge-api
 do
   node "tests/$name.mjs"
 done
@@ -74,6 +74,12 @@ sudo unshare --net python3 -I tests/systemd.py --isolated --bench
 
 脚本先核对独立回环网络和名称占用，在临时副本中为单元指定相同网络命名空间，再核对正式单元。默认不创建特权辅助服务。检查真实 Linux 采样、静态站点、身份、文件权限、健康、重签、重置、失败恢复、升级、回退及清理。`--bench` 只执行性能采样子集并在退出时清理。运行第二条命令前须确认第一条已成功清理。
 
+## 测试 OpenResty 与 Xray
+
+先用 `node tests/edge-api.mjs` 和 `MP_ENGINE=all node tests/edge-browser.cjs` 在本地验证 API 与页面。后者可设置 `MP_CAPTURE` 输出桌面、表单和深色移动布局等界面示例，使用临时身份和模拟进程数据。仓库的最后 3 张预览来自该夹具。
+
+在两台独立、可丢弃的 Linux 来宾中分别运行真实进程故障演练与 systemd 集成。详细条件见[复测脚本](openresty-xray.md#复测脚本)。需要预先准备两个独立程序，`tests/bundle.py` 不把它们打入面板包。工具源码和固定摘要见 [edge-deps.py](../tools/edge-deps.py)。禁止在有业务、现有 Xray 配置或真实节点的系统上执行集成测试。
+
 ## 管理功能集成环境
 
 - 更深入的测试使用一次性 Debian 12 QEMU 来宾，主机名 `mypanel-lab`。不少脚本会真实操作 Docker、UFW、SSH、DNS、libvirt 及数据库，**不得在业务服务器运行**。主机名检查只防止误用，无法替代环境隔离。
@@ -90,7 +96,7 @@ sudo unshare --net python3 -I tests/systemd.py --isolated --bench
 在解压后的源码根目录执行。`--compare-tree` 要求这是同一份未经改动的源码。若只需要对比两种包装，可以省略该参数。
 
 ```bash
-python3 -I tests/release-check.py ../mypanel-v2.0.1-source.tar.gz ../mypanel-v2.0.1-linux-x64.tar.gz --compare-tree
+python3 -I tests/release-check.py ../mypanel-v2.1.0-source.tar.gz ../mypanel-v2.1.0-linux-x64.tar.gz --compare-tree
 ```
 
 检查器不执行包内文件，逐一核对旁边的 `.sha256`、成员类型和权限、安装清单、运行时格式、单元路径和本地文档链接。再对照两份包的全部同名文件，仅允许服务路径和清单不同。额外检查已知开发目录、本机路径、私钥文本和内嵌凭据的常见格式。此检查不能替代发布来源核验、人工复核和备份。

@@ -23,10 +23,13 @@
 | --- | --- | --- |
 | `mypanel.service` | 默认 | 专用非特权 `mypanel` 账号，非登录 shell，无附加组及有效 capabilities。处理 HTTPS、会话、界面、采样和任务。系统目录只读，仅在数据目录和服务私有临时区写入 |
 | `mypanel-web.service` | 默认随离线包启用 | 同一非特权账号的独立 Caddy 进程，可绑定低端口。控制接口为 `data/gateway/admin.sock`。不向外开放 Caddy 管理端口。写范围限制在网关目录，禁读面板身份目录 |
+| `mypanel-edge.service` | `enable-edge` | 独立动态用户运行受限控制服务和两个业务子进程，仅保留低端口绑定能力。控制套接字仅对服务用户与专用组开放。管理端口的 OpenResty 在主服务内独立运行 |
 | `mypanel-docker.service` | `enable-docker` | 通过受限 Unix 套接字处理本机 Docker、编排、运行环境和托管数据库。能访问引擎，具有高权限。控制台进程本身未加入 docker 组 |
 | `mypanel-host.service` | `enable-host` | 通过本地套接字执行固定的主机操作。涉及 UFW、SSH 调整、系统服务、Docker 镜像加速、DNS 与 libvirt，影响可能及于整机 |
 
-管理辅助服务由 root 启动，按服务限制写路径。默认新装和从 v1 升级都不创建两项授权。两者的套接字仅限 root 与专用组，路径分别为 `/run/mypanel-docker/control.sock` 和 `/run/mypanel-host/control.sock`，模式 0660。组件之间共享部分信任。使用授权后的管理账号等同于允许它执行相应的整机变更。请勿将此部署当作面向不相互信任租户的公共控制台。
+Docker 和主机管理辅助服务由 root 启动，按服务限制写路径。默认新装和从 v1 升级都不创建两项授权。两者的套接字仅限 root 与专用组，路径分别为 `/run/mypanel-docker/control.sock` 和 `/run/mypanel-host/control.sock`，模式 0660。组件之间共享部分信任。使用授权后的管理账号等同于允许它执行相应的整机变更。请勿将此部署当作面向不相互信任租户的公共控制台。
+
+联动服务另行授权，使用 `/run/mypanel-edge/control.sock`。业务实例只开放用户确认的 IPv4 监听范围，管理代理通过 `/run/mypanel-gateway/panel.sock` 转发至原面板。部署需信任本机回环来源并限制主机出站。权限、版本、日志和超时见[联动安全说明](openresty-xray.md#安全与错误处理)。
 
 ## 目录与凭据
 
@@ -58,6 +61,8 @@ Cloudflare 令牌、远程数据库密码、SSH 私钥和登录口令只在相�
 文件必须为普通文件，`root:mypanel` 0640。下次保存站点时读取。新增主机须逐项核准。要撤销授权，先把相关代理改到其他可用地址或停用，再修改清单。清单本身不主动重载已运行的代理配置。不得配置管理端口、凭据服务或只应在内网开放的非业务接口。
 
 ## 备份范围
+
+**如启用联动**，额外加密备份 `/var/lib/mypanel-edge` 对应的真实状态目录、`private/edge` 和 `private/enabled-edge`。前者含凭据与证书私钥。请核对实际目录，避免只复制符号链接。具体见[联动恢复范围](openresty-xray.md#停用与恢复)。
 
 1. 运行 `sudo bash /opt/mypanel/app/install backup`，把 `private/backup` 及准确版本的安装包加密保存在独立介质。原机恢复用 `restore`。恢复可能让备份时的旧账号重新有效。不要仅依赖同一块磁盘上的快照。
 2. 每个业务库使用对应的逻辑备份并做试还原。浏览器导入和下载上限为 64 MiB。更大数据库使用原生工具。备份应用写入的数据卷、虚拟机磁盘和外部存储。WordPress 应同时保存 MySQL 业务库、网站卷及关联配置。
