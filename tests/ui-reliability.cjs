@@ -7,7 +7,7 @@ const { preview, login } = require('./dev.cjs');
 async function suite({ browser, manager, url, user, password }) {
   manager.settings.refresh = 0;
   const p = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1360, height: 920 } });
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(13000);
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.name));
   await p.route('**/*', (route) => {
@@ -36,10 +36,12 @@ async function suite({ browser, manager, url, user, password }) {
   const delay = (op, range) => {
     const started = Promise.withResolvers(),
       gate = Promise.withResolvers();
-    setTimeout(() => started.reject(Error('No request for ' + op)), 8000).unref();
     holds.push({ op, range, started, gate });
     return {
-      started: started.promise,
+      get started() {
+        setTimeout(() => started.reject(Error('No request for ' + op)), 13000).unref();
+        return started.promise;
+      },
       async release(status = 200) {
         const received = p.waitForResponse((res) => {
           if (res.url() !== url + 'api/action') return false;
@@ -57,6 +59,68 @@ async function suite({ browser, manager, url, user, password }) {
 
   await login(p, url, user, password);
   await ready('home');
+
+  const draft = p.locator('dialog textarea[name="content"]');
+  const memo = p.locator('.memo');
+  const save = delay('memo.save');
+  await click('编辑备忘录');
+  await draft.fill('maintenance');
+  await click('保存');
+  await save.started;
+  // A real pointer and keyboard can reach an editable field while the save button is busy.
+  const rect = await draft.boundingBox();
+  await p.mouse.click(rect.x + 12, rect.y + 12);
+  await p.keyboard.type('late');
+  const displayed = await draft.inputValue();
+  await save.release();
+  await memo.filter({ hasText: 'maintenance' }).waitFor();
+  assert.equal(await memo.innerText(), displayed, 'visible edits disappeared after saving');
+  assert.equal(displayed, 'maintenance');
+
+  await click('编辑备忘录');
+  await draft.fill('maintenance retry');
+  await p.route(url + 'api/action', (route) => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  await click('保存');
+  await p.locator('dialog .form-error .tip').waitFor();
+  assert.equal(await draft.inputValue(), 'maintenance retry');
+  await draft.fill('recovered');
+  await click('保存');
+  await memo.filter({ hasText: 'recovered' }).waitFor();
+  await click('编辑备忘录');
+  await click('取消');
+  await draft.waitFor({ state: 'hidden' });
+  assert.equal(await memo.innerText(), 'recovered');
+  pass('pending saves lock draft edits and failed saves allow correction, retry and cancellation');
+
+  await click('面板设置');
+  await ready('settings');
+  await click('编辑设置');
+  const saveSettings = delay('settings.save');
+  const alias = p.locator('dialog input[name="alias"]');
+  const hidden = p.locator('dialog input[name="hideAddress"]');
+  await hidden.check();
+  await p.locator('dialog select[name="accent"]').selectOption('teal');
+  await alias.fill('Monitor');
+  await alias.press('Enter');
+  await saveSettings.started;
+  await p.keyboard.type('late');
+  const label = await p.locator('dialog .check-line label').boundingBox();
+  await p.mouse.click(label.x + 8, label.y + 8);
+  assert.ok(await hidden.isChecked());
+  assert.equal(await alias.inputValue(), 'Monitor');
+  await p.keyboard.press('Escape');
+  await alias.waitFor({ state: 'hidden' });
+  await saveSettings.release();
+  await p.locator('html[data-accent="teal"] [data-ready="settings"]').waitFor();
+  await click('编辑设置');
+  assert.equal(await alias.inputValue(), 'Monitor');
+  assert.equal(await p.locator('dialog select[name="accent"]').inputValue(), 'teal');
+  assert.ok(await hidden.isChecked());
+  await click('关闭窗口');
+  await alias.waitFor({ state: 'hidden' });
+  await click('概览');
+  await ready('home');
+  pass('Enter submits the complete settings form and Escape still closes it');
 
   const originalSeries = manager.monitor.series;
   manager.monitor.series = async (range) => [

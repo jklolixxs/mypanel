@@ -366,8 +366,15 @@ export function form(title, fields, onSubmit, options = {}) {
     error.replaceChildren();
     const before = submit.textContent;
     submit.textContent = options.pending || '处理中…';
+    // Prevent edits after submission without excluding active fields from the form data.
+    const editing = [...form.querySelectorAll(':is(input, textarea, select):enabled:not([readonly])')]
+      .flatMap((el) => [el, ...(el.labels || [])])
+      .filter((el) => !el.inert);
     try {
-      const result = await onSubmit(data(), m, inputs);
+      const values = data();
+      if (editing.includes(document.activeElement)) document.activeElement.blur();
+      for (const el of editing) el.inert = true;
+      const result = await onSubmit(values, m, inputs);
       if (result !== false) m.close();
     } catch (err) {
       if (err.name !== 'AbortError') {
@@ -375,6 +382,7 @@ export function form(title, fields, onSubmit, options = {}) {
         error.scrollIntoView({ block: 'nearest' });
       }
     } finally {
+      for (const el of editing) el.inert = false;
       busy = false;
       submit.disabled = false;
       cancel.disabled = false;
