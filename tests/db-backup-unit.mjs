@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { Store, id, run } from '../lib/base.mjs';
+import { saveBundle } from '../lib/bundles.mjs';
 import { Databases } from '../lib/databases.mjs';
 
 function fixture(t, engine = 'redis') {
@@ -100,4 +101,34 @@ test('Full backup downloads reject truncated and same-length corrupted files', a
     await assert.rejects(call('restore', { ...params, name: 'copy' }), /备份文件已改变|备份摘要不匹配/);
   }
   assert.deepEqual(db.backupList(), [entry]);
+});
+
+test('A broken backup index cannot leave a new unlisted file', (t) => {
+  const { db, row } = fixture(t, 'mysql');
+  const index = db.store.file('backups');
+  fs.writeFileSync(index, '[');
+  assert.throws(() => db.saveBackup(row, 'catalog', Buffer.from('new')), { status: 503 });
+  assert.equal(fs.readFileSync(index, 'utf8'), '[');
+  assert.deepEqual(fs.readdirSync(db.backups), []);
+});
+
+test('A failed backup index write preserves the previous backup and the original error', (t) => {
+  const { db, row } = fixture(t, 'mysql');
+  const previous = db.saveBackup(row, 'catalog', Buffer.from('old'));
+  const failure = Object.assign(Error('disk full'), { code: 'ENOSPC' });
+  db.store.set = () => {
+    throw failure;
+  };
+  assert.throws(() => db.saveBackup(row, 'catalog', Buffer.from('new')), (e) => e === failure);
+  assert.deepEqual(db.backupList(), [previous]);
+  assert.deepEqual(fs.readdirSync(db.backups), [previous.id]);
+  assert.equal(fs.readFileSync(join(db.backups, previous.id), 'utf8'), 'old');
+});
+
+test('A backup index collision never overwrites or cleans up an existing file', (t) => {
+  const { db } = fixture(t);
+  const file = join(db.backups, id());
+  fs.writeFileSync(file, 'existing');
+  assert.throws(() => saveBundle(file, Buffer.from('new'), () => assert.fail()), { code: 'EEXIST' });
+  assert.equal(fs.readFileSync(file, 'utf8'), 'existing');
 });
