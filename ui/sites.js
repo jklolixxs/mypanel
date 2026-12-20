@@ -186,6 +186,10 @@ export function siteForm(info, site = {}, defaults = {}) {
       max: 65535,
       hint: '确认端口空闲。对外提供服务还需设置 DNS 和防火墙。',
     }),
+    check('loopback', '只监听本机 127.0.0.1，供 OpenResty 转发', !!site.loopback, {
+      when: (s) => s.tls === 'off' && s.type !== 'redirect',
+      hint: '使用 1024 以上的独立端口。可在 Xray 页将此网站关联到 HTTPS 入口。',
+    }),
     check('force', '将 HTTP 请求永久跳转到 HTTPS', !!site.force, { when: (s) => s.tls !== 'off' }),
     field('plainPort', '跳转来源端口', site.plainPort || 80, 'number', {
       min: 1,
@@ -239,6 +243,7 @@ export function siteForm(info, site = {}, defaults = {}) {
     edit ? '编辑网站' : '创建网站',
     params,
     async (p) => {
+      if (p.tls !== 'off' || p.type === 'redirect') p.loopback = false;
       if (p.type === 'static') p.routes = routes.values();
       if (p.tls === 'manual') {
         const selected = info.certs.find((x) => x.id === p.cert);
@@ -308,6 +313,7 @@ export async function siteList() {
             ),
           ],
           ['绑定域名', s.domains.join('、')],
+          ['监听范围', s.loopback ? '仅本机' : '全部接口'],
           ['类型', typeNames[s.type]],
           ['协议', certtype[s.tls]],
           ['HTTP 跳转', s.force ? '端口 ' + s.plainPort + ' → ' + s.port : '关闭'],
@@ -389,7 +395,7 @@ export async function siteList() {
             D('', typeNames[s.type], !!s.routes?.length && small('　' + s.routes.length + ' 条路径代理')),
         ],
         ['状态', (s) => status(s.active ? '已启用' : '已停用', s.active ? 'ok' : '')],
-        ['证书', (s) => certtype[s.tls]],
+        ['证书', (s) => s.loopback ? '本机 HTTP' : certtype[s.tls]],
         [
           '操作',
           (s) =>

@@ -124,6 +124,7 @@ function browserFamily(agent = '') {
 function sessions(now, manager) {
   const sessions = new Map();
   function forget(key) {
+    manager.edge?.forget(key);
     manager.terminal.drop(key);
     manager.stream.drop(key);
     manager.tasks.uploads?.revoke(key);

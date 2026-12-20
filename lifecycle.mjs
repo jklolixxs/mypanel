@@ -40,6 +40,7 @@ export function releaseFiles(dir) {
     const extensions = [
       'mypanel-edge.service',
       'lib/edge.mjs',
+      'lib/edge-api.mjs',
       'lib/edge-profile.mjs',
       'lib/edge-runtime.mjs',
       'lib/edge-service.mjs',
