@@ -1,0 +1,383 @@
+mypanel 2.0.1  |  2026-12-20  |  修复前后对照与回归记录
+本记录从本轮测试输出中摘取断言、退出码与计数。移除了本机路径、动态名称、
+网络入口、凭据、耗时和重复堆栈。关于复现方法、具体影响与未测范围见 qa-report.md。
+基线 3cba295 (v2.0.0)。本轮程序版本 ba604c2。文档变动不进入程序清单。
+修复用例从 Git 修复提交或对应的最终测试脚本取得。修复前失败是预期对照。
+各批次存在重复覆盖，脚本、检查点、测试项和缺陷数分别统计，不能相加。
+
+A. 同一测试对照前后版本
+----------------------------------------------------------------
+Windows / Node.js v24.24.0。下表以 node --test --test-name-pattern 对照。
+每行旧版本退出 1，新版本退出 0。括号内为旧版本失败数和新版本通过数。
+DB-01   3cba295 -> ea02144  (2 / 2)  tests/db-backup-unit.mjs  /Redis import rejects|Redis restore checks/
+DB-02   ea02144 -> 4c21311  (1 / 1)  tests/db-backup-unit.mjs  /zero remaining/
+DB-03   4c21311 -> cbd9a7b  (1 / 1)  tests/db-backup-unit.mjs  /scan batch/
+DB-04   cbd9a7b -> cfbfb18  (1 / 1)  tests/db-backup-unit.mjs  /Full backup/
+DB-05   cfbfb18 -> 5ba0c08  (2 / 2)  tests/db-backup-unit.mjs  /backup index (cannot|write)/
+DB-06   5ba0c08 -> 0428353  (1 / 1)  tests/db-records-unit.mjs  /MongoDB insert/
+DB-07   0428353 -> cfc2e8a  (1 / 1)  tests/db-state-unit.mjs  /grant index/
+DB-08   cfc2e8a -> c21c15e  (3 / 3)  tests/db-state-unit.mjs  /metadata read/
+DB-09   c21c15e -> 5f7fc03  (2 / 2)  tests/db-backup-unit.mjs  /MongoDB restore/
+ST-01   5246cbd -> 374a42e  (2 / 2)  tests/snapshot-failures.mjs  /snapshot index update/
+ST-02   374a42e -> 1292903  (3 / 3)  tests/snapshot-failures.mjs  /retention counts|Missing new/
+ST-03   3a5591c -> 204b6c5  (2 / 2)  tests/snapshot-failures.mjs  /is retried/
+MON-01  a09119d -> cf018d1  (3 / 3)  tests/usage-failures.mjs  /A failed/
+MON-02  cf018d1 -> 482b08e  (3 / 3)  tests/alert-missing.mjs  /Losing|absent|Unreadable/
+FL-01   482b08e -> 3a5591c  (4 / 4)  tests/file-write-failures.mjs  /partial file/
+
+网站与 DNS 逐次前后对照。每项均从退出 1 变为退出 0。
+WEB-01  3cba295 -> 22e0381  tests/route-unit.mjs
+WEB-02  22e0381 -> f0187bf  tests/route-unit.mjs
+WEB-03  f0187bf -> 3304a97  tests/analytics.mjs
+WEB-04  3304a97 -> 8718c4a  tests/dns-unit.mjs
+WEB-05  8718c4a -> deab393  tests/dns-unit.mjs
+WEB-06  deab393 -> 766d989  tests/sites-ui.cjs  Chromium / Firefox / WebKit
+WEB-07  766d989 -> 45cfcff  tests/route-unit.mjs
+
+UI 时序。MP_ENGINE=chromium MP_UI_CASE=<编号> node tests/ui-reliability.cjs
+UI-01  3cba295 -> b98ca5d  exit 1 -> 0
+       PASS chromium late terminal inventory leaves the overview refresh and chart selection intact
+UI-02  3cba295 -> b98ca5d  exit 1 -> 0
+       PASS chromium expired request from a previous login leaves the new session usable
+       PASS chromium a 401 for the current session still returns to login
+UI-03  3cba295 -> b98ca5d  exit 1 -> 0
+       PASS chromium a delayed live refresh cannot overwrite the selected hour of history
+UI-04  3cba295 -> b98ca5d  exit 1 -> 0
+       PASS chromium pending saves lock draft edits and failed saves allow correction, retry and cancellation
+       PASS chromium Enter submits the complete settings form and Escape still closes it
+UI-05  3cba295 -> b98ca5d  exit 1 -> 0
+       PASS chromium a focused CPU gauge and its details follow the latest reading
+UI-06  3cba295 -> b98ca5d  exit 1 -> 0
+       PASS chromium manual refresh during automatic sampling fetches newer data unless the page changed
+
+DC-01  Compose / 独立项目、网络和命名卷。tests/compose-lifecycle.mjs
+修复前 6 项失败。修复后 12 项通过。摘录失败的操作及相同操作复测结果。
+FAIL -> PASS  stop targets the running service after a draft rename
+FAIL -> PASS  restart changes the existing container start time
+FAIL -> PASS  down removes the live project containers
+FAIL -> PASS  down releases the live project networks
+FAIL -> PASS  delete removes the running containers even after another draft rename
+FAIL -> PASS  delete removes the project network
+
+MON-03  tests/monitor-start.mjs  Debian 12 / x86_64
+修复前 Node.js v22.18.0 在 node::fs::StatFs 退出。Assertion failed: (*path) != nullptr
+原始最小样例进程 SIGABRT，退出码 134。Node.js v24.24.0 对照正常。
+PASS first monitor sample has application and root disk metrics on Node v22.18.0
+PASS first monitor sample has application and root disk metrics on Node v24.24.0
+
+B. 独立 Linux 容器与真实网关
+----------------------------------------------------------------
+DB-01/02/03  tests/db-redis-restore.mjs
+旧版重复键写入 1 条，PTTL -1、-1，超过 4 MiB 的扫描批次返回 413。
+修订版重复键写入 0 条，PTTL -2、-1，大批次导出和恢复字节一致。
+PASS duplicate preflight, expiration, permanent key and >4 MiB binary round trip
+
+DB-09  tests/db-mongo-restore.mjs  每次都从空目标开始
+原版 {"accepted":true,"recorded":true,"createdTarget":false,"createdOriginal":true,"changedAnyDatabase":true,"validControl":true}
+修订版 {"accepted":false,"recorded":false,"createdTarget":false,"createdOriginal":false,"changedAnyDatabase":false,"validControl":true}
+故意填错和正确填写源库名各恢复一次。validControl 表示正确归档改名后集合内数据可读。
+
+ST-04  715a782 -> ba604c2  tests/db-backup-unit.mjs 和 tests/snapshot-failures.mjs
+Windows 以 --test-name-pattern="file removal" 模拟 EROFS。修复前两项失败，修复后两项通过。
+Linux 普通用户对备份及快照所在目录设置 0500，保留清单写权限。重试前还原 0700。
+ST-04 test previous
+backups EACCES, file unchanged, indexed false
+snapshots EACCES, file unchanged, indexed false
+ST-04 test revision
+backups EACCES, file unchanged, indexed true
+PASS retry backups
+snapshots EACCES, file unchanged, indexed true
+PASS retry snapshots
+PASS ST-04 real read-only directory comparison unprivileged
+
+WEB-07  过期代理证书与无关 HTTP 站点
+PASS Caddy reload and HTTP peer with unchanged, expired manual proxy certificate.
+
+C. Windows 开发回归
+----------------------------------------------------------------
+服务脚本
+alert-missing.mjs                    3 node:test passed
+alerts.mjs                           2 PASS
+analytics.mjs                        8 PASS
+availability.mjs                     4 PASS
+db-backup-unit.mjs                  12 node:test passed
+db-records-unit.mjs                  1 node:test passed
+db-state-unit.mjs                    5 node:test passed
+db-table-unit.mjs                   10 PASS
+dns-unit.mjs                         2 PASS
+factor.mjs                          10 PASS
+file-write-failures.mjs              4 node:test passed
+files.mjs                            5 PASS
+https.mjs                           26 PASS
+lifecycle.mjs                       30 PASS
+monitor-start.mjs                    1 PASS
+operations.mjs                       3 PASS
+route-unit.mjs                      11 PASS
+snapshot-failures.mjs                8 node:test passed
+tasks-target.mjs                     5 PASS
+usage-failures.mjs                   3 node:test passed
+usage.mjs                            1 PASS
+浏览器命令
+browser.cjs all                     33 PASS
+docker-ui.cjs chromium               4 PASS
+docker-ui.cjs firefox                4 PASS
+docker-ui.cjs webkit                 4 PASS
+factor-browser.cjs all               9 PASS
+sites-ui.cjs chromium                1 PASS
+sites-ui.cjs firefox                 1 PASS
+sites-ui.cjs webkit                  1 PASS
+ui-reliability.cjs all              24 PASS
+21 组服务脚本，共 118 条独立 PASS 输出和 36 个 node:test 通过项。
+9 次浏览器命令共 81 条 PASS。三引擎均执行登录、二维码解码、双因素、
+容器交互、网站失效搜索和 UI 时序。下列 Linux 脚本包含相同检查，不累加。
+
+D. Linux 双运行时、安装及程序切换
+----------------------------------------------------------------
+node --test --test-concurrency=1  v22.18.0  tests 50  pass 50  fail 0  cancelled 0  skipped 0  todo 0
+node --test --test-concurrency=1  v24.24.0  tests 50  pass 50  fail 0  cancelled 0  skipped 0  todo 0
+与 C 节相同的 21 组服务脚本。node --test 将自行打印断言的脚本按文件计。
+静态检查
+PASS node --check 113
+PASS Python ast.parse 5
+PASS bash -n install
+PASS sha256sum --check --strict SHA256SUMS
+PASS git diff and git fsck
+PASS ShellCheck 0.9.0 install, bash install --dry-run --host panel.example.org
+systemd.py --isolated  source systemd Node 22.18
+    PASS expected service definitions
+    PASS real service login
+    PASS real Linux metrics
+    PASS live monitor API
+    PASS rerun keeps PID, certificate and credentials
+    PASS restore
+    PASS automatic recovery from candidate startup failure
+    PASS upgrade to verified candidate
+    PASS rollback
+    PASS default uninstall retains configuration
+    PASS reinstall retains credentials
+    PASS confirmed purge removed unit, account, group and install root
+systemd.py --isolated  offline systemd Node 24.24
+    PASS expected service definitions
+    PASS real service login
+    PASS real Linux metrics
+    PASS live monitor API
+    PASS rerun keeps PID, certificate and credentials
+    PASS restore
+    PASS automatic recovery from candidate startup failure
+    PASS upgrade to verified candidate
+    PASS rollback
+    PASS default uninstall retains configuration
+    PASS reinstall retains credentials
+    PASS confirmed purge removed unit, account, group and install root
+lab.py  2.0.0 -> 2.0.1 -> 2.0.0 -> 2.0.1
+PASS 四次程序目录全量清单校验，三次切换后配置、证书、密钥、备忘录逐项相同。
+PASS 每次均用原地址与原账户登录，最终四项服务 active。
+
+Windows 平台异常复核
+首次并行运行 db-state-unit.mjs 的 drop 场景时，重命名临时 dbmeta.json 返回 EPERM。
+当时同一组串行两轮均 18/18 通过。最终版多一项删除回归，并行 10 轮均 19/19 通过。
+命令为 node --test tests/db-backup-unit.mjs tests/db-records-unit.mjs tests/db-state-unit.mjs tests/db-table-unit.mjs。
+该现象保留为待复现，未把单次平台错误列为已修复缺陷。
+
+E. Linux 服务集成和真实数据
+----------------------------------------------------------------
+本轮整合阶段的 8 组服务测试，8 组退出码均为 0。
+程序变更后重跑受影响的测试。早期批次与修订版结果分开列示。
+    sites.mjs                    16 PASS
+    usage.mjs lab                 5 PASS
+    transfer.mjs                  3 PASS
+    host.mjs ssh                  1 PASS
+    host.mjs host                 3 PASS
+    host.mjs vm                   2 PASS
+    docker.mjs engine             6 PASS
+    deploy.mjs                    6 PASS
+tests/docker.mjs  真实容器，四种引擎分别执行 5 组流程。摘录恢复检查。
+    PASS redis create, write, read, dump, export, import, restore into empty destination and data check
+    PASS postgres create, write, read, dump, export, import, restore into empty destination and data check
+    PASS mysql create, write, read, dump, export, import, restore into empty destination and data check
+    PASS mongo create, write, read, dump, export, import, restore into empty destination and data check
+tests/remote.mjs  同一来宾内独立 TLS 服务
+    PASS redis TLS connection, database version and catalog
+    PASS redis read-only metadata with per-request credential
+    PASS postgres TLS connection, database version and catalog
+    PASS postgres read-only metadata with per-request credential
+    PASS mysql TLS connection, database version and catalog
+    PASS mysql read-only metadata with per-request credential
+    PASS mongo TLS connection, database version and catalog
+    PASS mongo read-only metadata with per-request credential
+715a782 -> ba604c2  在带业务样本的来宾上替换修订版
+    PASS WordPress and gateway before program upgrade
+    PASS four services active
+    PASS installed revision matches the new offline package
+    PASS 11 unchanged files including site, task, memo, snapshot, DB, app and backup metadata, panel config, TLS pair and landing page
+    PASS WordPress and gateway after program upgrade
+tests/bench-active.mjs 和 tests/db-table.mjs all
+    PASS authenticated populated inventory and metrics, 4 sites, 4 database instances, 8 containers, 7 installed apps
+    PASS inventory complete
+    PASS mysql indexed exact lookup, BIGINT precision, ascending and descending paging
+    PASS mysql atomic single-row edits, stale writes, confirmed deletion and read-only tables
+    PASS mysql managed data, paging or key metadata and cleanup
+    PASS postgres indexed exact lookup, BIGINT precision, ascending and descending paging
+    PASS postgres atomic single-row edits, stale writes, confirmed deletion and read-only tables
+    PASS postgres managed data, paging or key metadata and cleanup
+    PASS mongo managed data, paging or key metadata and cleanup
+    PASS redis managed data, paging or key metadata and cleanup
+    PASS four managed engines table checks
+概览、强制刷新和主机指标三种请求各两次预热后再执行 20 次。核对状态和对象计数，未将仿真时间作为性能承诺。
+ba604c2 离线包再次实测，以下三个容器复现脚本均退出 0，均完成清理。
+    Duplicate rejected true writes 0
+    Restored TTLs -2 -1
+    PASS duplicate preflight, expiration, permanent key and >4 MiB binary round trip
+    PASS db-redis-restore against ba604c2
+    {"accepted":false,"recorded":false,"createdTarget":false,"createdOriginal":false,"changedAnyDatabase":false,"validControl":true}
+    PASS db-mongo-restore against ba604c2
+    PASS deleting a draft does not create a container
+    PASS stop targets the running service after a draft rename
+    PASS start brings back the existing service
+    PASS restart changes the existing container start time
+    PASS down removes the live project containers
+    PASS down releases the live project networks
+    PASS down preserves named volumes
+    PASS deploy still applies the saved definition
+    PASS delete removes the running containers even after another draft rename
+    PASS delete removes the project network
+    PASS delete preserves named volumes
+    PASS independent project keeps running
+    PASS compose-lifecycle against ba604c2
+
+F. 端到端回归与布局
+----------------------------------------------------------------
+阶段 1 使用 715a782。阶段 2 在同一来宾上升级到 ba604c2，包含删除失败的处理。
+下列入口为 node tests/lab-*.cjs 的文件名和参数。仅可对独立来宾运行。
+阶段 1  web  7 次调用均完成
+        PASS browser create website, edit file, verify HTTP
+        PASS browser bind independently issued TLS certificate, check active gateway
+        PASS browser create snapshot and restore into new folder
+    OK lab-flows.cjs site chromium
+        PASS browser multiple file upload, download, exact byte comparison above 5 MiB
+        PASS browser ZIP, extract, publish, restore previous content
+    OK lab-flows.cjs files chromium
+        PASS browser SFTP site export/import via pinned test account and verified content
+    OK lab-flows.cjs sync chromium
+        PASS browser download, digest match, import portable snapshot, restore and compare
+    OK lab-flows.cjs snap chromium
+        PASS task via UI, force now and verify report
+    OK lab-flows.cjs tasks chromium
+        PASS topbar refresh and theme changes keep the same interactive SSH session
+        PASS interactive SSH terminal from browser, verified output and disconnect
+    OK lab-flows.cjs terminal chromium
+        PASS mount alarm with live root data and disk monitor shortcut
+        PASS interface quota and per-interface traffic shortcut
+        PASS browser runtime DNS confirm and restore, exact state
+        PASS HTTPS fallback, site rules, status distribution, chart and per-site aggregation
+    OK lab-flows.cjs newops chromium
+阶段 1  containers  3 次调用均完成
+        PASS app store install, stop/start container and fetch real HTTP
+        PASS proxy fronting the app store container
+        PASS Compose browser deployment
+    OK lab-flows.cjs docker chromium
+        PASS browser creates website with the actual runtime host port prefilled
+        PASS browser runtime deployment ZIP through proxy
+        PASS browser runtime rollback, container CPU and memory quota, live stats and logs
+    OK lab-flows.cjs runtime chromium
+        PASS Redis browser provisioning, key write and backup
+    OK lab-flows.cjs redis chromium
+阶段 1  db  6 次调用均完成
+        PASS postgres browser installation
+        PASS postgres server ready with actual version
+        PASS postgres browser create, assign user and verify server sync
+        PASS postgres browser backup list and mobile layout
+    OK lab-databases.cjs postgres chromium
+        PASS mysql browser installation
+        PASS mysql server ready with actual version
+        PASS mysql browser create, assign user and verify server sync
+        PASS mysql browser backup list and mobile layout
+    OK lab-databases.cjs mysql chromium
+        PASS mongo browser installation
+        PASS mongo server ready with actual version
+        PASS mongo browser create, assign user and verify server sync
+        PASS mongo browser backup list and mobile layout
+    OK lab-databases.cjs mongo chromium
+        PASS browser database 5 MiB SQL import, digest verified download, exact bytes and remove
+    OK lab-flows.cjs backup chromium
+        PASS mysql primary sort and lookup, scoped CSV, edit, conflict, delete and mobile reset
+        PASS postgres primary sort and lookup, scoped CSV, edit, conflict, delete and mobile reset
+    OK lab-records.cjs all chromium
+        PASS browser WordPress and MySQL install, URL binding, proxy, home and login page, table list and backup
+    OK lab-flows.cjs cms chromium
+阶段 2  post  4 次调用均完成
+        PASS browser database 5 MiB SQL import, digest verified download, exact bytes and remove
+    OK lab-flows.cjs backup chromium
+        PASS browser download, digest match, import portable snapshot, restore and compare
+    OK lab-flows.cjs snap chromium
+        PASS task via UI, force now and verify report
+    OK lab-flows.cjs tasks chromium
+        PASS topbar refresh and theme changes keep the same interactive SSH session
+        PASS interactive SSH terminal from browser, verified output and disconnect
+    OK lab-flows.cjs terminal chromium
+阶段 2  software  5 次调用均完成
+        PASS systemd helper reads local SSH fingerprint, updates only idle limits, validates and reverses
+        PASS systemd helper UFW scoped add and remove
+        PASS systemd host information, disks, service, listeners, libvirt and template
+        PASS site template serving, integrity baseline, protect, offline, delete retaining files, DNS zone export
+        PASS two consecutive scheduled backup operations, keep last one
+        PASS systemd Docker helper real bridge, volume, container and HTTP
+        PASS template and integrated Compose validation
+    OK lab-ops.cjs all chromium
+        PASS Caddy requests to homepage, 60-bin site analytics and real P95
+        PASS settings threshold, persistent alert, acknowledgement and recovery
+        PASS two independent browsers, revoke other logins, preserve current device
+        PASS Docker image and network detail dialogs
+        PASS mysql create table and insert with form, structure, page CSV, mobile row details
+        PASS postgres create table and insert with form, structure, page CSV, mobile row details
+    OK lab-management.cjs all chromium
+        PASS site form add, persist, match exactly, strip API prefix, remove and recheck HTTP
+        PASS Back and Forward preserve file location, application tab and target database
+        PASS live sample time and alerts at 320 px
+    OK lab-journey.cjs all chromium
+        PASS browser search stays local, opens selected website, scoped analytic tabs survive navigation
+        PASS browser search sends a container ID or managed DB identity to the intended view
+        PASS 320px find, Compose shortcut and logout
+    OK lab-find.cjs all chromium
+        PASS browser certificate reissue and binding, old certificate retained, live TLS verified
+        PASS browser 24-hour checks, hourly display, export, failure and recovery, targeted task at 320 px
+        PASS browser Docker batch start, stop, restart and skip a stopped container
+    OK lab-daily.cjs all chromium
+tests/lab-layout.cjs   30 页 × 7 种视口，另含 29 次页签、图表或范围切换检查。
+视口宽度为 1440、1151、900、768、620、390、320 像素。
+    chromium 159.0.8154.113
+    PASS 5 modes, 4 time ranges, data cursor and time handles
+    Layout checks 239 issues 0
+    firefox 153.0
+    PASS 5 modes, 4 time ranges, data cursor and time handles
+    Layout checks 239 issues 0
+    webkit 26.5
+    PASS 5 modes, 4 time ranges, data cursor and time handles
+    Layout checks 239 issues 0
+三引擎 717 次几何检查中记录到 0 个超宽或裁切问题。仅评估脚本所列元素。
+另抽查窄屏、桌面和暗色截图。未把合成环境截图或登录信息放入本记录。
+
+G. 真实升级、回退、卸载和清理
+----------------------------------------------------------------
+PASS normal uninstall removed all services
+PASS uninstall retains the website root, records, backups and certificate
+PASS purge refuses to orphan mounted resources
+PASS reinstall retains CMS, tasks, certificate, DB, files and backup index
+PASS installed version matches after reinstall
+PASS two-step enrollment on Linux stores a private file
+PASS ordinary account reset retains two-step login
+PASS downgrade to a build without two-step login refused while bound
+PASS explicit recovery requires terminal, rotates credentials and clears enrollment
+PASS v2 to v1 rollback, data and HTTPS certificate retained
+PASS v1 to v2 roll forward restores management and same credential
+PASS v1 migration and rollback fixture clean
+PASS disposable app, Compose, database and volume cleanup
+PASS cleaned installation and guest login fixture
+
+H. 构建核验
+----------------------------------------------------------------
+Windows 与 Debian 上均验证解包内容、文件权限、程序清单与离线运行时。
+以下是被实际测试的包内 SHA256SUMS 文件摘要。文档和报告不进入程序清单。
+完整压缩包的校验值见 GitHub Releases 中的 mypanel-v2.0.1-SHA256SUMS。
+source     3f6b18bc94b10e9a4d0bf2612d06b6008e1cb6164cf4dca3a4e73df06c27ca24
+linux-x64  b98e4b5cbb0e2cbea950fc137235fc464692ae52854a2258ec8ef23e6a228d01

@@ -2,7 +2,7 @@
 
 用于 Linux + systemd 的中文单机管理面板。首页显示实时资源、磁盘 I/O、网卡、应用和网站流量。可在浏览器中发布网站、配置证书和反向代理、运行应用、管理 Docker、操作四种数据库、管理文件、使用 SSH 终端并设置定时备份。
 
-[操作手册](docs/guide.md) · [2.0.0 验收记录](docs/verification.md) · [功能与边界](docs/scope.md) · [权限与数据](docs/security.md) · [构建和复测](docs/build.md) · [开源适配](NOTICE.md)
+[操作手册](docs/guide.md) · [2.0.1 缺陷修复报告](docs/qa-report.md) · [2.0.0 验收记录](docs/verification.md) · [功能与边界](docs/scope.md) · [权限与数据](docs/security.md) · [构建和复测](docs/build.md) · [开源适配](NOTICE.md)
 
 **公网风险**  服务从首次启动就监听 `0.0.0.0`。请先在安全组和主机防火墙收紧入站规则，保留现有 SSH 通道，安装后仅对可信管理来源放行选中的单个 TCP 端口。脚本不会修改防火墙、现有站点或 Docker。随机入口和端口不能替代身份验证及访问控制。
 
