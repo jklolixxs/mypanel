@@ -95,6 +95,9 @@ try {
   await op('apply', { revision, ...args, ticket }, 409);
   assert.equal(collected.filter((o) => o === 'apply').length, 1);
   assert.equal((await op('config')).active.originPort, site.port);
+  const publicBinding = { certId: certificate.id, originSite: s.id, domain: config.domain };
+  assert.deepEqual((await op('sites.list')).edge, publicBinding);
+  assert.deepEqual((await op('certs.list')).edge, publicBinding);
   await op('sites.toggle', { id: s.id }, 409);
   await op('sites.delete', { id: s.id }, 409);
   await op('sites.save', { ...site, id: s.id, loopback: false }, 409);
@@ -118,6 +121,34 @@ try {
   pass('failed audit writes prevent a confirmed control operation from being sent');
   await mutate('start');
   assert.equal((await op('status')).state, 'running');
+  const originalCall = manager.call;
+  const normal = manager.config;
+  manager.config = { ...normal, proxied: true };
+  const incident = (key) => manager.alerts.rows.find((x) => !x.resolved && x.key === key);
+  try {
+    manager.call = async (...args) => {
+      const result = await originalCall(...args);
+      if (args[1] === 'status') return { ...result, state: 'degraded' };
+      return result;
+    };
+    await manager.alerts.scan();
+    const item = incident('edge-process');
+    assert.equal(item.link, 'xray');
+    manager.call = async () => {
+      throw Error('fixture unavailable');
+    };
+    await manager.alerts.scan();
+    assert(incident('edge-service'));
+    assert.equal(incident('edge-process')?.id, item.id);
+    assert((await op('certs.list')).edge.unavailable);
+    manager.call = originalCall;
+    await manager.alerts.scan();
+    assert(!incident('edge-service') && !incident('edge-process'));
+    pass('linked website and certificate inventory, process incident, missing sample and recovery');
+  } finally {
+    manager.config = normal;
+    manager.call = originalCall;
+  }
   await mutate('restart');
   await mutate('apply', { config: { ...config, originSite: '', path: '' } });
   await mutate('rollback');

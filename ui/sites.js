@@ -315,6 +315,9 @@ export async function siteList() {
           ],
           ['绑定域名', s.domains.join('、')],
           ['监听范围', s.loopback ? '仅本机' : '全部接口'],
+          ...(info.edge?.originSite === s.id
+            ? [['关联入口', link('Xray 联动 · ' + info.edge.domain, () => go('xray'))]]
+            : []),
           ['类型', typeNames[s.type]],
           ['协议', certtype[s.tls]],
           ['HTTP 跳转', s.force ? '端口 ' + s.plainPort + ' → ' + s.port : '关闭'],
@@ -382,6 +385,7 @@ export async function siteList() {
   }
   return stack(
     !ready && blocked('web', '网站配置和文件仍保留。请检查 Caddy service 与本地控制接口。'),
+    info.edge?.unavailable && tip('无法读取 Xray 联动关系。请先核对联动状态再修改站点。', 'warn'),
     table(
       [
         ['站点名称', (s) => link(s.name, () => more(s)), 'name'],
@@ -396,7 +400,9 @@ export async function siteList() {
             D('', typeNames[s.type], !!s.routes?.length && small('　' + s.routes.length + ' 条路径代理')),
         ],
         ['状态', (s) => status(s.active ? '已启用' : '已停用', s.active ? 'ok' : '')],
-        ['证书', (s) => s.loopback ? '本机 HTTP' : certtype[s.tls]],
+        ['证书', (s) => info.edge?.originSite === s.id
+          ? link('Xray 联动', () => go('xray'))
+          : s.loopback ? '本机 HTTP' : certtype[s.tls]],
         [
           '操作',
           (s) =>
@@ -439,7 +445,10 @@ export async function siteList() {
   );
 }
 async function certificatePage() {
-  const { rows, automatic } = await api('certs.list');
+  const { rows, automatic, edge } = await api('certs.list');
+  const linked = (cert) => edge?.certId === cert.id;
+  const linkNote = (cert) => linked(cert) && tip(
+    'Xray 联动使用此证书的独立副本。换证后请在联动页编辑配置，选择新证书并确认应用。', 'warn');
   const pemFields = () => [
     area('certificate', '证书与中间证书链', '', { rows: 6, mono: true }),
     area('privateKey', '匹配的无口令私钥', '', { rows: 6, mono: true, sensitive: true }),
@@ -501,6 +510,7 @@ async function certificatePage() {
           ]),
           strong('涉及站点（' + count + '）'),
           bindings(cert),
+          linkNote(cert),
           tip(
             self
               ? '将为 ' +
@@ -539,7 +549,9 @@ async function certificatePage() {
         ['名称', 'name'],
         ['域名', 'domains'],
         ['来源', (c) => (c.type === 'generate' ? '自签' : '导入')],
-        ['绑定站点', (c) => c.bindings.length],
+        ['绑定站点', (c) => linked(c)
+          ? row(String(c.bindings.length), link('Xray 联动', () => go('xray')))
+          : c.bindings.length],
         [
           '有效期至',
           (c) => status(stamp(c.until).slice(0, 10), c.until - Date.now() < 21 * 86400000 ? 'warn' : 'ok'),
@@ -563,6 +575,7 @@ async function certificatePage() {
                     ]),
                     strong('绑定站点'),
                     bindings(c),
+                    linkNote(c),
                   ),
                 ),
               ),
@@ -592,6 +605,7 @@ async function certificatePage() {
         empty: '暂无已导入或自签的站点证书',
       },
     ),
+    edge?.unavailable && tip('无法确认联动证书。请在更换证书前核对 Xray 联动状态。', 'warn'),
     pane(
       '自动申请与续期',
       table(

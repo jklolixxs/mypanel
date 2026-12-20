@@ -145,6 +145,8 @@ status('stopped')
 mutate('start')
 before = status('running')
 assert before['panelProxy']
+for action in ('sites.list', 'certs.list'):
+    assert call(action)['edge'] == dict(domain='portal.test', originSite=site['id'], certId=cert['id'])
 call('sites.toggle', 409, id=site['id'])
 call('certs.delete', 409, id=cert['id'])
 check(True, 'confirmed activation, illegal configuration and port collision, origin and certificate guards')
