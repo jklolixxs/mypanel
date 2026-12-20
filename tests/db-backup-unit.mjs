@@ -1,0 +1,60 @@
+// Local backup files and an in-memory command log. No Docker daemon required.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { Store, id } from '../lib/base.mjs';
+import { Databases } from '../lib/databases.mjs';
+
+function fixture(t, engine = 'redis') {
+  const root = fs.mkdtempSync(join(tmpdir(), 'mypanel-db-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const row = { id: id(), engine, name: 'fixture', container: 'a'.repeat(64) };
+  const store = new Store(join(root, 'state'));
+  store.set('databases', [row]);
+  const db = new Databases({ root, store });
+  const call = (op, input) => db.handle(op, { id: row.id, ...input });
+  return { row, db, call };
+}
+const encode = (records) => Buffer.from(JSON.stringify(records));
+const redisFile = (records) => ({ name: '0', data: encode(records).toString('base64') });
+const badRedisFile = { status: 400, message: /Redis 备份格式错误/ };
+
+test('Redis import rejects duplicate keys, non-string hex, invalid TTL and oversized values', async (t) => {
+  const { call, db } = fixture(t);
+  for (const records of [
+    [['61', -1, '00'], ['61', 50, 'ff']],
+    [[12, -1, '00']],
+    [['61', -1, ['00']]],
+    [['61', -2, '00']],
+    [['61', -1, 'ff'.repeat(1048577)]],
+  ]) {
+    await assert.rejects(call('import', redisFile(records)), badRedisFile);
+  }
+  assert.deepEqual(db.backupList(), []);
+  assert.deepEqual(fs.readdirSync(db.backups), []);
+});
+
+test('Redis restore checks previously imported files before issuing any writes', async (t) => {
+  const { db, row, call } = fixture(t);
+  const records = [['61', -1, '00'], ['61', 50, 'ff']];
+  const backup = db.saveBackup(row, '0', encode(records));
+  const writes = [];
+  db.redis = async (_row, _name, args) => {
+    if (args[0] === 'DBSIZE') return 0;
+    writes.push(args);
+    if (writes.length > 1) throw Error('BUSYKEY');
+  };
+  await assert.rejects(call('restore', { backup: backup.id, name: '1' }), badRedisFile);
+  assert.deepEqual(writes, []);
+  assert.deepEqual(fs.readFileSync(join(db.backups, backup.id)), encode(records));
+});
+
+test('Redis import preserves empty databases, empty keys, binary bytes and TTLs', async (t) => {
+  const { db, call } = fixture(t);
+  for (const records of [[], [['', -1, '00ff'], ['6100ff', 0, 'ab'], ['62', 15, 'ff'.repeat(1048576)]]]) {
+    const backup = await call('import', redisFile(records));
+    assert.deepEqual(fs.readFileSync(join(db.backups, backup.id)), encode(records));
+  }
+});
