@@ -29,12 +29,53 @@ const api = { path: '/api', target: '127.0.0.1:19189', strip: true };
 const keep = { path: '/v1.0/items', target: 'http://127.0.0.1:19190/' };
 const save = (data) => web.sites('save', { ...site, ...data });
 try {
+  const empty = config();
+  const folder = join(files.root, 'sites', 'fresh');
+  const originalSend = web.send;
+  const originalSet = store.set;
+  let live = empty;
+  store.set = function (name, data) {
+    if (name === 'sites') throw Error('synthetic site write failure');
+    return originalSet.call(this, name, data);
+  };
+  try {
+    const create = () => save({ name: 'fresh', domains: 'fresh.test' });
+    web.send = async (body) => {
+      live = body;
+    };
+    await assert.rejects(create(), /site write failure/);
+    assert.equal(live, empty);
+    assert.equal(fs.existsSync(folder), false);
+    web.send = async (body) => {
+      if (body === empty) throw Error('synthetic rollback failure');
+      live = body;
+    };
+    await assert.rejects(create(), { status: 503, keepFiles: true, message: /回退未能确认/ });
+    assert.ok(live.includes(folder));
+    assert.equal(config(), empty);
+    assert.deepEqual(web.list(), []);
+    assert.match(fs.readFileSync(join(folder, 'index.html'), 'utf8'), /fresh\.test/);
+  } finally {
+    web.send = originalSend;
+    store.set = originalSet;
+  }
+  console.log('PASS new site files are removed only after confirmed rollback');
+
   const { id } = await save({});
   const before = config();
   assert.doesNotMatch(before, /sitePath|reverse_proxy|strip_prefix/);
-  const original = fs.readFileSync(join(files.root, 'sites', site.name, 'index.html'));
+  const page = join(files.root, 'sites', site.name, 'index.html');
+  const original = fs.readFileSync(page);
   const withRoutes = (routes) => save({ id, routes });
+  await web.sites('baseline', { id });
+  const baseline = web.list()[0].baseline;
+  fs.appendFileSync(page, 'changed');
   const added = await withRoutes([api, keep, { ...api, path: '/apix' }]);
+  assert.deepEqual(await web.sites('integrity', { id }), [{ path: '/index.html', change: '改动' }]);
+  assert.equal(added.baseline, baseline);
+  fs.writeFileSync(page, original);
+  assert.deepEqual(await web.sites('integrity', { id }), []);
+  console.log('PASS editing site routes preserves the original file baseline and pending changes');
   assert.deepEqual(added.routes[0], { ...api, target: 'http://127.0.0.1:19189' });
   assert.deepEqual(added.routes[1], { ...keep, target: 'http://127.0.0.1:19190', strip: false });
   const first = config();
@@ -153,6 +194,7 @@ try {
   assert.doesNotMatch(config(), /sitePath|strip_prefix|try_files/);
   await save({ id });
   assert.equal(config(), before);
+  assert.equal(web.list()[0].baseline, baseline);
   console.log('PASS approved origins, failed reload, whole-site proxy and return to static mode');
 
   const cert = (op, data = {}) => web.handle('certs', op, data);
@@ -286,6 +328,48 @@ try {
   console.log(
     'PASS serialized replacement, old-key retention, offline rebind, activation and public-only data',
   );
+
+  const reserved = await save({ name: 'reserved', domains: 'reserved.test', port: 19189 });
+  await web.sites('toggle', { id: reserved.id });
+  const peerSite = { name: 'plain', domains: 'plain.test', port: 19182 };
+  const manual = { tls: 'manual', cert: imported.id };
+  for (const proxy of [{ routes: [api] }, { type: 'proxy', targets: api.target }]) {
+    const current = await save({ id, ...manual, ...proxy });
+    try {
+      Date.now = () => imported.from - 1000;
+      await assert.rejects(save(peerSite), /尚未生效/);
+      Date.now = () => imported.until + 1000;
+      const plain = await save(peerSite);
+      await save({ ...peerSite, id: plain.id, gzip: false });
+      await web.sites('toggle', { id: plain.id });
+      assert.ok((await web.sites('toggle', { id: plain.id })).active);
+      assert.deepEqual(web.list().find((s) => s.id === id), current);
+      const beforeRejects = loads;
+      await assert.rejects(save({ ...peerSite, id: plain.id, port: 19189 }), /监听端口/);
+      await assert.rejects(web.sites('toggle', { id: reserved.id }), /监听端口/);
+      await assert.rejects(save({ ...peerSite, name: 'duplicate' }), /同一域名和端口/);
+      await assert.rejects(save({ ...manual, name: 'newbinding', port: 19445, allowExpired: true }), /已过期/);
+      await assert.rejects(save({ ...manual, id, ...proxy, gzip: false }), /已过期/);
+      await assert.rejects(web.sites('toggle', { id: dormant.id }), /已过期/);
+      assert.equal(loads, beforeRejects);
+      await web.sites('delete', { id: plain.id });
+    } finally {
+      Date.now = now;
+    }
+  }
+  console.log('PASS expired proxies permit unrelated sites while binding and port checks stay active');
+
+  const activeCrt = web.certificate(imported.id).crt;
+  const activePem = fs.readFileSync(activeCrt);
+  try {
+    // A different valid certificate for the same domain is not the original binding.
+    fs.copyFileSync(web.certificate(renewed.id).crt, activeCrt);
+    await assert.rejects(save({ ...manual, name: 'newbinding', port: 19445 }), /指纹/);
+    await assert.rejects(save(peerSite), /指纹/);
+  } finally {
+    fs.writeFileSync(activeCrt, activePem);
+  }
+  console.log('PASS a changed certificate cannot be bound or treated as an unchanged proxy');
 } finally {
   web.stop();
   fs.rmSync(root, { recursive: true, force: true });

@@ -110,8 +110,15 @@ try {
   check(await query(), 5001, 200);
   fs.appendFileSync(log(a), partial.subarray(split));
   await Promise.all(Array.from({ length: 5 }, async () => check(await query(), 5002, 201)));
-  fs.appendFileSync(log(a), 'null\n{broken\n' + 'x'.repeat(70000));
+  fs.appendFileSync(log(a), 'null\n{broken\n{}\n{"ts":0}\n' + 'x'.repeat(70000));
   assert.ok((await query()).rows[0].invalid);
+  for (const input of [{ id: a.id }, {}]) {
+    const logs = await web.sites('logs', input);
+    assert.ok(logs.some((line) => line.name === a.name && line.status === 503));
+    assert.ok(logs.every((line) => Number.isFinite(line.at) && line.at > 0));
+    if (!input.id) assert.ok(logs.some((line) => line.name === b.name));
+  }
+  console.log('PASS invalid log records do not hide valid entries for one or all sites');
   web = open();
   fs.appendFileSync(log(a), 'junk\n' + row(201, 12));
   check(await query(), 5003, 201);
