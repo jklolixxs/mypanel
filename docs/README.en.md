@@ -32,9 +32,7 @@ Replace `panel.example.org` with your management hostname or IPv4 address. Run t
   file=mypanel-v2.1.0-linux-x64.tar.gz
   url=https://github.com/jklolixxs/mypanel/releases/download/v2.1.0
   curl -fL --proto '=https' --proto-redir '=https' --retry 3 -o "$file" "$url/$file"
-  curl -fL --proto '=https' --proto-redir '=https' --retry 3 -o "$file.sha256" "$url/$file.sha256"
-  sha=$(awk -v name="$file" '$2 == name { print $1 }' "$file.sha256")
-  [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+  sha=fe75fa38f7509513184104f8007c3704766de103f919969271a1079abd9390be
   printf '%s  %s\n' "$sha" "$file" | sha256sum --check --strict -
   tar -xzf "$file"
   cd mypanel

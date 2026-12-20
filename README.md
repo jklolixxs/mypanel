@@ -47,9 +47,7 @@ mypanel 是面向个人 VPS 和单机服务的中文管理面板。打开概览�
   file=mypanel-v2.1.0-linux-x64.tar.gz
   url=https://github.com/jklolixxs/mypanel/releases/download/v2.1.0
   curl -fL --proto '=https' --proto-redir '=https' --retry 3 -o "$file" "$url/$file"
-  curl -fL --proto '=https' --proto-redir '=https' --retry 3 -o "$file.sha256" "$url/$file.sha256"
-  sha=$(awk -v name="$file" '$2 == name { print $1 }' "$file.sha256")
-  [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+  sha=fe75fa38f7509513184104f8007c3704766de103f919969271a1079abd9390be
   printf '%s  %s\n' "$sha" "$file" | sha256sum --check --strict -
   tar -xzf "$file"
   cd mypanel
@@ -96,7 +94,7 @@ git tag --list
 
 ## 维护与贡献
 
-- [2.1.0 联动方案与验收](docs/openresty-xray.md) 覆盖 OpenResty 管理代理、Xray 专用实例、配置事务与回退。[对比 v2.0.1 与 v2.1.0](https://github.com/jklolixxs/mypanel/compare/v2.0.1...v2.1.0)。
+- [2.1.0 联动方案](docs/openresty-xray.md) 覆盖 OpenResty 管理代理、Xray 专用实例、配置事务与回退。[查看验收记录与摘要](docs/verification-v2.1.0.md) · [对比 v2.0.1 与 v2.1.0](https://github.com/jklolixxs/mypanel/compare/v2.0.1...v2.1.0)。
 - [v2.0.1 修复记录](docs/qa-report.md) 包含 31 项修复、提交号和验证结果。[对比 v2.0.0 与 v2.0.1](https://github.com/jklolixxs/mypanel/compare/v2.0.0...v2.0.1)。
 - [构建与测试](docs/build.md) 说明如何复测和构建离线包。[贡献指南](https://github.com/jklolixxs/mypanel/blob/main/CONTRIBUTING.md) 和 [安全报告](https://github.com/jklolixxs/mypanel/blob/main/SECURITY.md) 说明如何提交反馈。
 - 本项目按 [GNU GPL v3](LICENSE) 分发。部分前端工具函数改编自 [1Panel](https://github.com/1Panel-dev/1Panel)。mypanel 独立维护，具体来源、修改和第三方许可见 [NOTICE](NOTICE.md)。
