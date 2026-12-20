@@ -38,6 +38,11 @@ export function releaseFiles(dir) {
   let base = version2(dir) ? files : original;
   if (dir !== source && version2(dir)) {
     const extensions = [
+      'mypanel-edge.service',
+      'lib/edge.mjs',
+      'lib/edge-profile.mjs',
+      'lib/edge-runtime.mjs',
+      'lib/edge-service.mjs',
       'lib/authenticator.mjs',
       'vendor/otp.cjs',
       'lib/alerts.mjs',

@@ -6,4 +6,5 @@ function fatal() {
 process.umask(0o077);
 process.on('uncaughtException', fatal);
 process.on('unhandledRejection', fatal);
-launch(process.argv[2]).catch(fatal);
+if (process.argv[2] === 'edge') import('./lib/edge-service.mjs').then((m) => m.launchEdge()).catch(fatal);
+else launch(process.argv[2]).catch(fatal);
