@@ -1,0 +1,799 @@
+mypanel 2.0.0  |  2026-12-20 UTC
+分项输出摘录。适用版本、环境、计时说明、疑点与覆盖范围见 verification.md。
+前段为发布程序清单的检查，后段包括开发期的专项验证和重试。各组存在重复用例，不能合计为独立测试数。
+只收录状态、计时和版本。不记录服务器地址、账号、入口、登录状态值、临时路径与密钥。
+预期被拒绝的操作也会显示 PASS，请结合紧邻的说明判断结果。旧的 Grafana 就绪超时保留，复测单列。
+
+[01]  开发机基础回归，含自带测试适配器与三个浏览器
+PASS HTTP rejected
+PASS untrusted certificate rejected
+PASS TLS 1.2 allowed
+PASS wrong paths uniformly empty 404
+PASS reject unrelated host
+PASS security headers
+PASS public HTML contains no credentials or network URLs
+PASS all relative assets
+PASS gzip round-trip and vary
+PASS gzip opt-out
+PASS per-encoding ETag
+PASS parallel sampling shared
+PASS private overview
+PASS login CSRF checks
+PASS request bound
+PASS cookie attributes
+PASS sensitive responses uncached and uncompressed
+PASS authorized data
+PASS login list uses independent references and masked network addresses
+PASS single login revocation keeps current browser signed in
+PASS logout requires csrf
+PASS logout invalidates server session
+PASS login rate limit uses peer address
+PASS idle timeout
+PASS absolute timeout
+PASS restart revokes cookies
+PASS purge requires explicit confirmation
+PASS host validation
+PASS reset needs terminal
+PASS dry-run leaves root absent
+PASS occupied port retries
+PASS bounded bind failure
+PASS failed initial health check
+PASS failed setup cleans files and account
+PASS clean staged install and verified HTTPS
+PASS password hashed
+PASS installed controller manifest
+PASS idempotent rerun
+PASS restart
+PASS interrupt during switch
+PASS interrupted switch restored service and secrets
+PASS credential rotation
+PASS renew and replace SAN
+PASS restore backup
+PASS reset failure
+PASS rollback after failed restart
+PASS changed package rejected
+PASS upgrade switches release
+PASS previous integrity checked before rollback
+PASS rollback preserves credentials
+PASS interrupted transaction recovery
+PASS cannot purge running service
+PASS retain uninstall
+PASS reinstall preserves configuration
+PASS confirmed purge
+PASS noninteractive redaction
+PASS ZIP roundtrip with Unicode paths, empty and binary data, CRC and size checks
+PASS publish, keep previous tree, roll back content, respect site locks
+PASS zero-byte, one-byte, exact and multi-chunk upload/download
+PASS cancelled upload removes temporary file
+PASS live and historical units and peak preservation
+PASS operation catalog and required write confirmation
+PASS daily, weekly and interval schedules, automatic tick, retention and disabled imports
+PASS portable segmented snapshots, cancel, reject mismatched digest, new folder, empty/UTF-8/binary equality
+PASS persistent acknowledgement, no stale duplicate, missing sample, recovery and recurrence
+PASS separate targets, bounded history and no unreported active incidents
+PASS read and write operation classification
+PASS mysql precise key lookup, integer bounds, deterministic order, no matches and reset
+PASS mysql guarded edits, exact old values, stale rows, immutable keys and typed delete confirmation
+PASS mysql structured DDL, metadata, validated values on stdin, accurate paging and null handling
+PASS postgres precise key lookup, integer bounds, deterministic order, no matches and reset
+PASS postgres guarded edits, exact old values, stale rows, immutable keys and typed delete confirmation
+PASS postgres structured DDL, metadata, validated values on stdin, accurate paging and null handling
+PASS MongoDB projection across sparse documents and lookahead
+PASS Redis key metadata, UTF-8 text, binary preview guard and 64-bit cursor
+PASS local CSV quoting, UTF-8 BOM and formula-safe headings and values
+PASS complete logs, scoped windows, status codes, latency, chart and compact private snapshots
+PASS partial UTF-8 across restart, malformed lines, long records and simultaneous reads
+PASS rotation before and after gzip, deleted archives, same-inode truncation and regrowth
+PASS retry incomplete gzip without losing the new file and recognize renumbered backups
+PASS boundary warning, bounded backlog and continuation from a saved byte position
+PASS sampler lifecycle, compaction, expiry, corrupt snapshot recovery and site deletion
+PASS background collection without page visits, live fallback and persistence recovery
+PASS local TOTP enrollment, QR, no state before acceptance
+PASS cancelled or expired enrollment cannot activate
+PASS activation bound to originating session, private file and other sessions revoked
+PASS consumed code does not open a new session
+PASS one-time login challenge and expiry
+PASS restart preserves enrollment and consumed time step
+PASS fresh code required for confirmation and disabling
+PASS factor audit events omit enrollment and authentication values
+PASS unreadable factor state stops login
+PASS trusted terminal recovery rotates password and account and clears TOTP
+PASS static and SPA config, ordered site guards, exact path boundaries and legacy edits
+PASS reject ambiguous paths, overlap, bad targets and invalid rule shapes before reload
+PASS conflict checks on both sites, re-enable and HTTP redirect ports, safe rule removal
+PASS approved origins, failed reload, whole-site proxy and return to static mode
+PASS scope confirmation, write protection, stopped-site coverage, key, chain and lifetime checks
+PASS rejected Caddy config and post-load state write rollback preserve all old bindings and files
+PASS serialized replacement, old-key retention, offline rebind, activation and public-only data
+PASS server timezone, daily and weekly schedules across daylight saving time
+PASS exact container identity, failed runs, explicit reselection and stale confirmations
+PASS deleted sites, changed site type, missing database instance and logical database identity
+PASS unavailable inventory, disabled imports and safe pause/delete while offline
+PASS concurrent saves and queued tasks paused, rescheduled or run manually during a tick
+PASS local HEAD and Host, redirects not followed, success and error counts, independent schedule
+PASS scheduled sample, paused site and manual failure, retain history across rename
+PASS rolling 24 hours, actual response percentiles and bounded history
+PASS target changes are isolated, stale requests rejected, history cleaned on deletion
+chromium 159.0.8154.113
+PASS chromium login fits 13 widths
+PASS chromium B02 input limit, connection failure and rejected password have separate messages
+PASS chromium home fits 13 widths
+PASS chromium B04 separated loading state from missing metrics
+PASS chromium quick find keyboard, IME composition, no results, 320px, navigation and return
+PASS chromium session fits 13 widths
+PASS chromium B03 failed refresh stays on its own page, preserves readings
+PASS chromium initial read retries after isolated 503
+PASS chromium B01 logout failure retained through refresh, retry clears login
+PASS chromium same-origin assets and no page errors
+PASS chromium B05 disabled JS has instructions and no false progress indicator
+firefox 153.0
+PASS firefox login fits 13 widths
+PASS firefox B02 input limit, connection failure and rejected password have separate messages
+PASS firefox home fits 13 widths
+PASS firefox B04 separated loading state from missing metrics
+PASS firefox quick find keyboard, IME composition, no results, 320px, navigation and return
+PASS firefox session fits 13 widths
+PASS firefox B03 failed refresh stays on its own page, preserves readings
+PASS firefox initial read retries after isolated 503
+PASS firefox B01 logout failure retained through refresh, retry clears login
+PASS firefox same-origin assets and no page errors
+PASS firefox B05 disabled JS has instructions and no false progress indicator
+webkit 26.5
+PASS webkit login fits 13 widths
+PASS webkit B02 input limit, connection failure and rejected password have separate messages
+PASS webkit home fits 13 widths
+PASS webkit B04 separated loading state from missing metrics
+PASS webkit quick find keyboard, IME composition, no results, 320px, navigation and return
+PASS webkit session fits 13 widths
+PASS webkit B03 failed refresh stays on its own page, preserves readings
+PASS webkit initial read retries after isolated 503
+PASS webkit B01 logout failure retained through refresh, retry clears login
+PASS webkit same-origin assets and no page errors
+PASS webkit B05 disabled JS has instructions and no false progress indicator
+
+[02]  浏览器动态码与本地二维码
+Browser chromium
+PASS chromium local QR decodes to matching TOTP settings
+PASS chromium narrow screen enrollment, logout and two-step login
+PASS chromium two-factor confirmation, unbind and same-origin resources
+Browser webkit
+PASS webkit local QR decodes to matching TOTP settings
+PASS webkit narrow screen enrollment, logout and two-step login
+PASS webkit two-factor confirmation, unbind and same-origin resources
+Browser firefox
+PASS firefox local QR decodes to matching TOTP settings
+PASS firefox narrow screen enrollment, logout and two-step login
+PASS firefox two-factor confirmation, unbind and same-origin resources
+
+[03]  浏览器容器批量操作，使用内存状态
+Browser checks with in-memory container states
+chromium 159.0.8154.113
+PASS keyboard, filter, search, current-page selection, sorting and cancel
+PASS preflight, same-name replacement, rename, changed state, sequential failures and progress
+PASS narrow layouts, eligible starts, restart and stop after an in-flight request
+PASS cancellation during recheck and unavailable inventory without extra writes
+firefox 153.0
+PASS keyboard, filter, search, current-page selection, sorting and cancel
+PASS preflight, same-name replacement, rename, changed state, sequential failures and progress
+PASS narrow layouts, eligible starts, restart and stop after an in-flight request
+PASS cancellation during recheck and unavailable inventory without extra writes
+webkit 26.5
+PASS keyboard, filter, search, current-page selection, sorting and cancel
+PASS preflight, same-name replacement, rename, changed state, sequential failures and progress
+PASS narrow layouts, eligible starts, restart and stop after an in-flight request
+PASS cancellation during recheck and unavailable inventory without extra writes
+
+[04]  Debian 被测安装文件与单元
+PASS upgrade 18.63 s
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS dedicated non-root process
+PASS no new privileges or effective capabilities
+PASS root ownership and restricted modes
+PASS wildcard IPv4 listening socket owned by service
+PASS loopback certificate and health
+PASS plain HTTP refused, wrong path rejected, correct entry served
+PASS sampled journal, argv and environment redact access fields
+ffd34cd7a4ba07e3ef25772e8ff27d7b99b73f999a71bccc08f3ec9dbc48fb2a  SHA256SUMS
+PASS Bash syntax and ShellCheck
+
+[05]  Debian 上的三个浏览器布局与图表检查
+chromium 159.0.8154.113
+PASS 5 modes, 4 time ranges, data cursor and time handles
+Layout checks 239 issues 0
+webkit 26.5
+PASS 5 modes, 4 time ranges, data cursor and time handles
+Layout checks 239 issues 0
+firefox 153.0
+PASS 5 modes, 4 time ranges, data cursor and time handles
+Layout checks 239 issues 0
+
+[06]  Debian 测试机主预览
+PASS 20 browser previews with real QEMU test resources
+
+[07]  Debian 测试机操作预览
+PASS preview 21-site-settings
+PASS preview 22-tables
+PASS preview 23-dns
+PASS preview 24-templates
+PASS preview 25-runtime
+PASS preview 26-processes
+PASS preview 27-firewall
+PASS preview 28-ssh
+PASS preview 29-network
+PASS preview 30-vm
+PASS preview 31-reports
+PASS preview 32-alerts
+PASS preview 33-image
+PASS preview 34-editor
+PASS 14 additional browser previews with real QEMU resources
+
+[08]  三种引擎查找资源，另含 Chromium 终端
+PASS browser search stays local, opens selected website, scoped analytic tabs survive navigation
+PASS browser search sends a container ID or managed DB identity to the intended view
+PASS 320px find, Compose shortcut and logout
+PASS browser search stays local, opens selected website, scoped analytic tabs survive navigation
+PASS browser search sends a container ID or managed DB identity to the intended view
+PASS 320px find, Compose shortcut and logout
+PASS browser search stays local, opens selected website, scoped analytic tabs survive navigation
+PASS browser search sends a container ID or managed DB identity to the intended view
+PASS 320px find, Compose shortcut and logout
+PASS topbar refresh and theme changes keep the same interactive SSH session
+PASS interactive SSH terminal from browser, verified output and disconnect
+PASS logout
+
+[09]  四个真实数据库的读写
+PASS mysql indexed exact lookup, BIGINT precision, ascending and descending paging
+PASS mysql atomic single-row edits, stale writes, confirmed deletion and read-only tables
+PASS mysql managed data, paging or key metadata and cleanup
+PASS postgres indexed exact lookup, BIGINT precision, ascending and descending paging
+PASS postgres atomic single-row edits, stale writes, confirmed deletion and read-only tables
+PASS postgres managed data, paging or key metadata and cleanup
+PASS mongo managed data, paging or key metadata and cleanup
+PASS redis managed data, paging or key metadata and cleanup
+
+[10]  启停辅助服务，挂载保护与重装
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS core, web, docker and host activation states
+PASS proxied WordPress site retained
+PASS disable-docker 5.58 s
+PASS disable-host 4.32 s
+PASS core, web, docker and host activation states
+PASS proxied WordPress site retained
+PASS enable-docker 5.83 s
+PASS enable-host 4.93 s
+PASS both optional local interfaces available
+PASS core, web, docker and host activation states
+PASS uninstall 9.64 s
+PASS normal uninstall removed all services
+PASS uninstall retains the website root, records, backups and certificate
+PASS purge 2.64 s
+PASS purge refuses to orphan mounted resources
+PASS install 15.95 s
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS core, web, docker and host activation states
+PASS proxied WordPress site retained
+PASS reinstall retains CMS, tasks, certificate, DB, files and backup index
+
+[11]  业务运行期间首页开销
+PASS authenticated populated inventory and metrics, 4 sites, 4 database instances, 8 containers, 7 installed apps
+POPULATED {"forcedInventoryMs":{"n":20,"p50":438.509,"p95":459.309},"reuseInventoryMs":{"n":20,"p50":16.727,"p95":24.514},"metricsMs":{"n":20,"p50":8.276,"p95":17.338}}
+
+[12]  重装后 Chromium 业务验证
+PASS browser search stays local, opens selected website, scoped analytic tabs survive navigation
+PASS browser search sends a container ID or managed DB identity to the intended view
+PASS 320px find, Compose shortcut and logout
+PASS site form add, persist, match exactly, strip API prefix, remove and recheck HTTP
+PASS Back and Forward preserve file location, application tab and target database
+PASS live sample time and alerts at 320 px
+PASS Caddy requests to homepage, 60-bin site analytics and real P95
+PASS settings threshold, persistent alert, acknowledgement and recovery
+PASS two independent browsers, revoke other logins, preserve current device
+PASS Docker image and network detail dialogs
+PASS mysql create table and insert with form, structure, page CSV, mobile row details
+PASS postgres create table and insert with form, structure, page CSV, mobile row details
+PASS browser certificate reissue and binding, old certificate retained, live TLS verified
+PASS browser 24-hour checks, hourly display, export, failure and recovery, targeted task at 320 px
+PASS browser Docker batch start, stop, restart and skip a stopped container
+PASS mysql primary sort and lookup, scoped CSV, edit, conflict, delete and mobile reset
+PASS postgres primary sort and lookup, scoped CSV, edit, conflict, delete and mobile reset
+PASS systemd helper reads local SSH fingerprint, updates only idle limits, validates and reverses
+PASS systemd helper UFW scoped add and remove
+PASS systemd host information, disks, service, listeners, libvirt and template
+PASS site template serving, integrity baseline, protect, offline, delete retaining files, DNS zone export
+PASS two consecutive scheduled backup operations, keep last one
+PASS systemd Docker helper real bridge, volume, container and HTTP
+PASS template and integrated Compose validation
+
+[13]  移除实验资源
+PASS disposable app, Compose, database and volume cleanup
+
+[14]  Debian v1、v2、两步验证与 systemd 流程
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS uninstall 8.77 s
+PASS purge 3.35 s
+PASS remove temporary panel
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS core, web, docker and host activation states
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS upgrade 12.9 s
+PASS core, web, docker and host activation states
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS two-step enrollment on Linux stores a private file
+PASS reset 7.04 s
+PASS ordinary account reset retains two-step login
+PASS rollback 16.04 s
+PASS core, web, docker and host activation states
+PASS downgrade to a build without two-step login refused while bound
+PASS reset 1.65 s
+PASS reset 6.98 s
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS explicit recovery requires terminal, rotates credentials and clears enrollment
+PASS rollback 10.15 s
+PASS core, web, docker and host activation states
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS v2 to v1 rollback, data and HTTPS certificate retained
+PASS rollback 18.31 s
+PASS core, web, docker and host activation states
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS v1 to v2 roll forward restores management and same credential
+PASS uninstall 6.36 s
+PASS purge 3.56 s
+PASS separate network namespace
+PASS clean systemd target
+PASS expected service definitions
+PASS service is confined to test network
+PASS website service is confined to test network
+PASS privileged managers absent by default
+PASS enabled
+PASS all four unmodified release units verified
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS management remains opt-in
+PASS live monitor API
+PASS isolated static website via management API
+PASS real logout
+PASS installed controller works without source and redacts redirected output
+PASS dedicated non-root process
+PASS no new privileges or effective capabilities
+PASS root ownership and restricted modes
+PASS wildcard IPv4 listening socket owned by service
+PASS loopback certificate and health
+PASS plain HTTP refused, wrong path rejected, correct entry served
+PASS sampled journal, argv and environment redact access fields
+PASS rerun keeps PID, certificate and credentials
+PASS reset changed account
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS management remains opt-in
+PASS live monitor API
+PASS isolated static website via management API
+PASS real logout
+PASS new certificate
+PASS restore
+PASS automatic recovery from candidate startup failure
+PASS upgrade to verified candidate
+PASS rollback
+PASS no cleartext credentials, paths, CSRF or session tokens in unit journal
+PASS default uninstall retains configuration
+PASS reinstall retains credentials
+PASS confirmed purge removed unit, account, group and install root
+TIMING ms {"install": 12098.32, "restart_and_status": 2925.78}
+
+[15]  Debian 复跑引擎、编排、四种数据库备份及运行环境
+PASS image, bridge and volume usage, custom subnet and gateway validation
+PASS Docker Engine overview, image tag, create, publish, detail, stats, logs, pause, restart, stop, remove
+PASS Docker network and volume lifecycle
+PASS Compose saved previous definition, stale edit blocked, restore keeps live HTTP
+PASS Compose validate, publish, get HTTP, start, stop, restart, down/up and remove
+PASS Application installation, Python runtime source edit and live HTTP
+PASS redis startup and sync
+PASS redis description, version, grant details, password rotation and ACL persistence
+PASS redis user add/list/remove
+PASS redis create, write, read, dump, export, import, restore into empty destination and data check
+PASS redis cleanup
+PASS mysql startup and sync
+PASS mysql description, version, grant details, password rotation
+PASS mysql user add/list/remove
+PASS mysql create, write, read, dump, export, import, restore into empty destination and data check
+PASS mysql cleanup
+PASS postgres startup and sync
+PASS postgres description, version, grant details, password rotation
+PASS postgres user add/list/remove
+PASS postgres create, write, read, dump, export, import, restore into empty destination and data check
+PASS postgres cleanup
+PASS mongo startup and sync
+PASS mongo description, version, grant details, password rotation
+PASS mongo user add/list/remove
+PASS mongo create, write, read, dump, export, import, restore into empty destination and data check
+PASS mongo cleanup
+PASS 6 MiB segmented transfer, owner isolation, digest, cleanup
+PASS adjust CPU and memory quota, restart policy, inspect
+PASS Python project archive, HTTP response, version ready
+PASS unhealthy runtime automatically restored and service reachable
+PASS manual rollback and roll forward
+PASS edit entry preserves assets, conflict leaves no created container
+PASS engine, databases, deployments and cleanup on tested runtime
+
+[16]  Ubuntu 安装回归，独立测试网络，含维护流程和采样
+PASS Linux target prerequisites
+PASS Linux destination unused
+PASS transferred package verified
+PASS application manifest verified
+PASS separate network namespace
+PASS clean systemd target
+PASS expected service definitions
+PASS service is confined to test network
+PASS website service is confined to test network
+PASS privileged managers absent by default
+PASS enabled
+PASS all four unmodified release units verified
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS management remains opt-in
+PASS live monitor API
+PASS isolated static website via management API
+PASS real logout
+PASS installed controller works without source and redacts redirected output
+PASS dedicated non-root process
+PASS no new privileges or effective capabilities
+PASS root ownership and restricted modes
+PASS wildcard IPv4 listening socket owned by service
+PASS loopback certificate and health
+PASS plain HTTP refused, wrong path rejected, correct entry served
+PASS sampled journal, argv and environment redact access fields
+PASS rerun keeps PID, certificate and credentials
+PASS reset changed account
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS management remains opt-in
+PASS live monitor API
+PASS isolated static website via management API
+PASS real logout
+PASS new certificate
+PASS restore
+PASS automatic recovery from candidate startup failure
+PASS upgrade to verified candidate
+PASS rollback
+PASS no cleartext credentials, paths, CSRF or session tokens in unit journal
+PASS default uninstall retains configuration
+PASS reinstall retains credentials
+PASS confirmed purge removed unit, account, group and install root
+TIMING ms {"install": 5399.0, "restart_and_status": 1724.82}
+PASS Linux install tree, system units and test account removed
+PASS separate network namespace
+PASS clean systemd target
+PASS expected service definitions
+PASS service is confined to test network
+PASS website service is confined to test network
+PASS privileged managers absent by default
+PASS enabled
+PASS all four unmodified release units verified
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS management remains opt-in
+PASS live monitor API
+PASS isolated static website via management API
+PASS real logout
+PASS installed controller works without source and redacts redirected output
+PASS dedicated non-root process
+PASS no new privileges or effective capabilities
+PASS root ownership and restricted modes
+PASS wildcard IPv4 listening socket owned by service
+PASS loopback certificate and health
+PASS plain HTTP refused, wrong path rejected, correct entry served
+PASS sampled journal, argv and environment redact access fields
+BENCH {"rssKiB": 68656, "login": {"raw": 14993, "compressed": 6174, "revisit": 1214}, "rawBytes": 199779, "transferBytes": 66184, "revisitBytes": 1214, "htmlMs": {"n": 40, "p50": 1.68, "p95": 2.509}, "overviewMs": {"n": 40, "p50": 1.51, "p95": 6.369}, "home.metrics": {"n": 30, "p50": 1.742, "p95": 4.825}, "home.summary": {"n": 30, "p50": 2.216, "p95": 3.41}, "monitor.series": {"n": 30, "p50": 1.244, "p95": 2.551}, "afterKiB": 78484, "mode": "--bench", "installMs": 5654.97, "restartMs": [862.99, 908.65, 855.64]}
+PASS confirmed purge removed unit, account, group and install root
+PASS Linux install tree, system units and test account removed
+PASS Linux temporary package removed
+
+[17]  开发期 Debian 上的逻辑、ShellCheck 与 SFTP
+PASS Bash syntax and ShellCheck
+PASS server timezone, daily and weekly schedules across daylight saving time
+PASS exact container identity, failed runs, explicit reselection and stale confirmations
+PASS deleted sites, changed site type, missing database instance and logical database identity
+PASS unavailable inventory, disabled imports and safe pause/delete while offline
+PASS concurrent saves and queued tasks paused, rescheduled or run manually during a tick
+PASS local HEAD and Host, redirects not followed, success and error counts, independent schedule
+PASS scheduled sample, paused site and manual failure, retain history across rename
+PASS rolling 24 hours, actual response percentiles and bounded history
+PASS target changes are isolated, stale requests rejected, history cleaned on deletion
+PASS static and SPA config, ordered site guards, exact path boundaries and legacy edits
+PASS reject ambiguous paths, overlap, bad targets and invalid rule shapes before reload
+PASS conflict checks on both sites, re-enable and HTTP redirect ports, safe rule removal
+PASS approved origins, failed reload, whole-site proxy and return to static mode
+PASS scope confirmation, write protection, stopped-site coverage, key, chain and lifetime checks
+PASS rejected Caddy config and post-load state write rollback preserve all old bindings and files
+PASS serialized replacement, old-key retention, offline rebind, activation and public-only data
+PASS read and write operation classification
+PASS mysql precise key lookup, integer bounds, deterministic order, no matches and reset
+PASS mysql guarded edits, exact old values, stale rows, immutable keys and typed delete confirmation
+PASS mysql structured DDL, metadata, validated values on stdin, accurate paging and null handling
+PASS postgres precise key lookup, integer bounds, deterministic order, no matches and reset
+PASS postgres guarded edits, exact old values, stale rows, immutable keys and typed delete confirmation
+PASS postgres structured DDL, metadata, validated values on stdin, accurate paging and null handling
+PASS MongoDB projection across sparse documents and lookahead
+PASS Redis key metadata, UTF-8 text, binary preview guard and 64-bit cursor
+PASS local CSV quoting, UTF-8 BOM and formula-safe headings and values
+PASS operation catalog and required write confirmation
+PASS daily, weekly and interval schedules, automatic tick, retention and disabled imports
+PASS portable segmented snapshots, cancel, reject mismatched digest, new folder, empty/UTF-8/binary equality
+PASS ZIP roundtrip with Unicode paths, empty and binary data, CRC and size checks
+PASS publish, keep previous tree, roll back content, respect site locks
+PASS zero-byte, one-byte, exact and multi-chunk upload/download
+PASS cancelled upload removes temporary file
+PASS live and historical units and peak preservation
+PASS persistent acknowledgement, no stale duplicate, missing sample, recovery and recurrence
+PASS separate targets, bounded history and no unreported active incidents
+PASS complete logs, scoped windows, status codes, latency, chart and compact private snapshots
+PASS partial UTF-8 across restart, malformed lines, long records and simultaneous reads
+PASS rotation before and after gzip, deleted archives, same-inode truncation and regrowth
+PASS retry incomplete gzip without losing the new file and recognize renumbered backups
+PASS boundary warning, bounded backlog and continuation from a saved byte position
+PASS sampler lifecycle, compaction, expiry, corrupt snapshot recovery and site deletion
+PASS background collection without page visits, live fallback and persistence recovery
+PASS local TOTP enrollment, QR, no state before acceptance
+PASS cancelled or expired enrollment cannot activate
+PASS activation bound to originating session, private file and other sessions revoked
+PASS consumed code does not open a new session
+PASS one-time login challenge and expiry
+PASS restart preserves enrollment and consumed time step
+PASS fresh code required for confirmation and disabling
+PASS factor audit events omit enrollment and authentication values
+PASS unreadable factor state stops login
+PASS trusted terminal recovery rotates password and account and clears TOTP
+PASS SFTP push + readback, nested, Unicode, empty and binary files
+PASS pull + no overwrite in both directions
+PASS sync activity history
+
+[18]  开发期 Caddy、证书、DNS 和定时任务
+PASS upgrade 16.79 s
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS unchanged address and credentials
+PASS dedicated non-root process
+PASS no new privileges or effective capabilities
+PASS root ownership and restricted modes
+PASS wildcard IPv4 listening socket owned by service
+PASS loopback certificate and health
+PASS plain HTTP refused, wrong path rejected, correct entry served
+PASS sampled journal, argv and environment redact access fields
+PASS local HEAD and Host, redirects not followed, success and error counts, independent schedule
+PASS scheduled sample, paused site and manual failure, retain history across rename
+PASS rolling 24 hours, actual response percentiles and bounded history
+PASS target changes are isolated, stale requests rejected, history cleaned on deletion
+PASS website engine ready
+PASS static file and site root
+PASS exact and nested path proxy, query, segment boundary, static files and rule removal
+PASS occupied port preserves live configuration
+PASS HTTPS, SNI and certificate
+PASS force HTTPS preserves URI, port conflict refused, protection before SPA
+PASS HTTPS path proxy before SPA, keep and strip prefixes, query and method preservation
+PASS IP lists, path prefixes, read-only HTTP methods, restore defaults
+PASS self-signed renewal, stale scope refusal, hot TLS switch and stopped-site binding
+PASS PEM update for two active sites, served fingerprints, reconciliation and gateway restart
+PASS live proxy request
+PASS active health configuration and fallback to second upstream
+PASS redirect
+PASS file recovery and integrity
+PASS access statistics without query data
+PASS stop, start, remove without deleting files
+PASS interface budget alarm, persistence, reset, counter and period rollover
+PASS mount statistics and disk alarm
+PASS concurrent DNS reads, confirmation and stale automatic restore leave confirmed servers intact
+PASS systemd-resolved runtime DNS, confirmation, manual restore
+PASS timed automatic DNS rollback, original interface DNS preserved
+PASS server timezone, daily and weekly schedules across daylight saving time
+PASS exact container identity, failed runs, explicit reselection and stale confirmations
+PASS deleted sites, changed site type, missing database instance and logical database identity
+PASS unavailable inventory, disabled imports and safe pause/delete while offline
+PASS concurrent saves and queued tasks paused, rescheduled or run manually during a tick
+
+[19]  开发期主机、SSH 与 libvirt
+PASS host settings, listener, disk, services
+PASS read process, SSH configuration, validate, reload and undo
+PASS isolated UFW preview, add and remove
+PASS SSH client with pinned host key, unprivileged PTY, output, resize, close
+PASS libvirt overview, template, network and storage pool lifecycle
+PASS test ISO, QCOW2, define, start, suspend, resume and undefine, retained disk
+
+[20]  开发期 TLS 远程数据库，实验网络内的四种引擎
+PASS redis TLS connection, database version and catalog
+PASS redis read-only metadata with per-request credential
+PASS postgres TLS connection, database version and catalog
+PASS postgres read-only metadata with per-request credential
+PASS mysql TLS connection, database version and catalog
+PASS mysql read-only metadata with per-request credential
+PASS mongo TLS connection, database version and catalog
+PASS mongo read-only metadata with per-request credential
+
+[21]  开发期浏览器配置四个数据库
+PASS mysql browser installation
+PASS mysql server ready with actual version
+PASS mysql browser create, assign user and verify server sync
+PASS mysql browser backup list and mobile layout
+PASS postgres browser installation
+PASS postgres server ready with actual version
+PASS postgres browser create, assign user and verify server sync
+PASS postgres browser backup list and mobile layout
+PASS mysql browser row edit, competing write, delete confirmation and mobile layout
+PASS postgres browser row edit, competing write, delete confirmation and mobile layout
+PASS mongo browser installation
+PASS mongo server ready with actual version
+PASS mongo browser create, assign user and verify server sync
+PASS mongo browser backup list and mobile layout
+PASS Redis browser provisioning, key write and backup
+PASS logout
+
+[22]  开发期文件、容器、代理、WordPress 与站点。网络步骤未完成，见后续复测
+PASS browser create website, edit file, verify HTTP
+PASS browser bind independently issued TLS certificate, check active gateway
+PASS browser create snapshot and restore into new folder
+PASS logout
+PASS browser multiple file upload, download, exact byte comparison above 5 MiB
+PASS browser ZIP, extract, publish, restore previous content
+PASS logout
+PASS browser SFTP site export/import via pinned test account and verified content
+PASS logout
+PASS app store install, stop/start container and fetch real HTTP
+PASS proxy fronting the app store container
+PASS Compose browser deployment
+PASS logout
+PASS browser creates website with the actual runtime host port prefilled
+PASS browser runtime deployment ZIP through proxy
+PASS browser runtime rollback, container CPU and memory quota, live stats and logs
+PASS logout
+PASS browser database 5 MiB SQL import, digest verified download, exact bytes and remove
+PASS logout
+PASS browser WordPress and MySQL install, URL binding, proxy, home and login page, table list and backup
+PASS logout
+PASS browser download, digest match, import portable snapshot, restore and compare
+PASS logout
+PASS mount alarm with live root data and disk monitor shortcut
+PASS interface quota and per-interface traffic shortcut
+Stage network []
+
+[23]  开发期计划任务、SSH 与网站监控
+PASS task via UI, force now and verify report
+PASS logout
+PASS topbar refresh and theme changes keep the same interactive SSH session
+PASS interactive SSH terminal from browser, verified output and disconnect
+PASS logout
+PASS site form add, persist, match exactly, strip API prefix, remove and recheck HTTP
+PASS Back and Forward preserve file location, application tab and target database
+PASS live sample time and alerts at 320 px
+PASS Caddy requests to homepage, 60-bin site analytics and real P95
+PASS settings threshold, persistent alert, acknowledgement and recovery
+PASS two independent browsers, revoke other logins, preserve current device
+PASS Docker image and network detail dialogs
+PASS mysql create table and insert with form, structure, page CSV, mobile row details
+PASS postgres create table and insert with form, structure, page CSV, mobile row details
+
+[24]  开发期网络等管理操作复测，含临时 DNS 确认和还原
+PASS mysql primary sort and lookup, scoped CSV, edit, conflict, delete and mobile reset
+PASS postgres primary sort and lookup, scoped CSV, edit, conflict, delete and mobile reset
+PASS mount alarm with live root data and disk monitor shortcut
+PASS interface quota and per-interface traffic shortcut
+PASS browser runtime DNS confirm and restore, exact state
+PASS HTTPS fallback, site rules, status distribution, chart and per-site aggregation
+PASS logout
+PASS site form add, persist, match exactly, strip API prefix, remove and recheck HTTP
+PASS Back and Forward preserve file location, application tab and target database
+PASS live sample time and alerts at 320 px
+PASS site template serving, integrity baseline, protect, offline, delete retaining files, DNS zone export
+PASS two consecutive scheduled backup operations, keep last one
+PASS systemd helper reads local SSH fingerprint, updates only idle limits, validates and reverses
+PASS systemd helper UFW scoped add and remove
+PASS systemd host information, disks, service, listeners, libvirt and template
+PASS systemd Docker helper real bridge, volume, container and HTTP
+PASS template and integrated Compose validation
+
+[25]  开发期证书切换、故障与恢复、Docker 批量操作
+PASS browser certificate reissue and binding, old certificate retained, live TLS verified
+PASS browser 24-hour checks, hourly display, export, failure and recovery, targeted task at 320 px
+PASS browser Docker batch start, stop, restart and skip a stopped container
+
+[26]  开发期首次整组，含 WordPress 全流程和 Nextcloud 初始向导
+PASS image, bridge and volume usage, custom subnet and gateway validation
+PASS Docker Engine overview, image tag, create, publish, detail, stats, logs, pause, restart, stop, remove
+PASS Docker network and volume lifecycle
+PASS Compose saved previous definition, stale edit blocked, restore keeps live HTTP
+PASS Compose validate, publish, get HTTP, start, stop, restart, down/up and remove
+PASS Application installation, Python runtime source edit and live HTTP
+PASS redis startup and sync
+PASS redis description, version, grant details, password rotation and ACL persistence
+PASS redis user add/list/remove
+PASS redis create, write, read, dump, export, import, restore into empty destination and data check
+PASS redis cleanup
+PASS mysql startup and sync
+PASS mysql description, version, grant details, password rotation
+PASS mysql user add/list/remove
+PASS mysql create, write, read, dump, export, import, restore into empty destination and data check
+PASS mysql cleanup
+PASS postgres startup and sync
+PASS postgres description, version, grant details, password rotation
+PASS postgres user add/list/remove
+PASS postgres create, write, read, dump, export, import, restore into empty destination and data check
+PASS postgres cleanup
+PASS mongo startup and sync
+PASS mongo description, version, grant details, password rotation
+PASS mongo user add/list/remove
+PASS mongo create, write, read, dump, export, import, restore into empty destination and data check
+PASS mongo cleanup
+PASS 6 MiB segmented transfer, owner isolation, digest, cleanup
+PASS adjust CPU and memory quota, restart policy, inspect
+PASS Python project archive, HTTP response, version ready
+PASS unhealthy runtime automatically restored and service reachable
+PASS manual rollback and roll forward
+PASS edit entry preserves assets, conflict leaves no created container
+PASS MySQL instance ready for CMS
+PASS WordPress installation on a private MySQL network
+PASS public home, login page, actual WordPress database tables and configured site URL
+PASS database and user dependencies, application backup
+PASS uninstall retained WordPress data and database
+PASS isolated scaffold cleanup
+PASS Nextcloud wizard on local address, status indicates not installed
+PASS all disposable containers removed
+
+[27]  开发期应用启动，Grafana 首次超时，原样记录
+PASS nginx:alpine catalog install, HTTP 200, loopback and instance details
+PASS httpd:2.4-alpine catalog install, HTTP 200, loopback and instance details
+PASS caddy:2-alpine catalog install, HTTP 200, loopback and instance details
+PASS adminer:5 catalog install, HTTP 200, loopback and instance details
+PASS gitea/gitea:1 catalog install, HTTP 200, loopback and instance details
+PASS louislam/uptime-kuma:1 catalog install, HTTP 200, loopback and instance details
+FAIL grafana/grafana:latest HTTP readiness timeout, last status no-response
+PASS prom/prometheus:latest catalog install, HTTP 200, loopback and instance details
+PASS vaultwarden/server:latest catalog install, HTTP 200, loopback and instance details
+PASS python:3.13-alpine catalog install, HTTP 200, loopback and instance details
+PASS node:24-alpine catalog install, HTTP 200, loopback and instance details
+PASS php:8.4-apache catalog install, HTTP 200, loopback and instance details
+
+[28]  Grafana 单独重测
+PASS grafana/grafana:latest catalog install, HTTP 200, loopback and instance details
+PASS catalog test container and named volume cleanup

@@ -1,0 +1,12 @@
+*.pem
+*.key
+*.crt
+*.p12
+*.log
+*.tar.gz
+node_modules/
+etc/
+private/
+panel.json
+.qa*/
+.env*

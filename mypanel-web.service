@@ -1,0 +1,45 @@
+[Unit]
+Description=mypanel website gateway
+After=network.target
+PartOf=mypanel.service
+
+[Service]
+Type=exec
+User=mypanel
+Group=mypanel
+WorkingDirectory=/opt/mypanel/data/gateway
+ExecStart=/usr/bin/caddy run --config /opt/mypanel/data/gateway/Caddyfile --adapter caddyfile
+Environment=HOME=/opt/mypanel/data/gateway
+Environment=XDG_DATA_HOME=/opt/mypanel/data/gateway/state
+Environment=XDG_CONFIG_HOME=/opt/mypanel/data/gateway/runtime
+Restart=on-failure
+RestartSec=5
+UMask=0077
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ReadWritePaths=/opt/mypanel/data/gateway
+InaccessiblePaths=/opt/mypanel/etc /opt/mypanel/private -/opt/mypanel/data/state -/run/mypanel-host -/run/mypanel-docker
+LimitCORE=0
+TasksMax=100
+MemoryMax=256M
+StandardOutput=null
+StandardError=journal
+LogRateLimitIntervalSec=1min
+LogRateLimitBurst=10
+
+[Install]
+WantedBy=mypanel.service

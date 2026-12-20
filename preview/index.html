@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>mypanel 2.0 · 实机预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f8;color:#152e49;font:14px/1.58 "Segoe UI","Microsoft YaHei",sans-serif}
+header{padding:13px clamp(16px,3vw,48px);display:flex;align-items:center;justify-content:space-between;gap:14px;color:white;background:#102b48}
+strong{font-size:21px;letter-spacing:-.6px;white-space:nowrap}header small{font-size:13px;color:#c3d7ed;text-align:right}
+em{font:normal 14px Georgia;color:#74e7d7;margin-left:8px}
+main{margin:auto;max-width:1800px;display:grid;grid-template-columns:196px minmax(0,1fr);gap:24px;padding:20px clamp(16px,3vw,48px) 42px}
+nav{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:10px;max-height:calc(100vh - 94px);overflow:auto;scrollbar-width:thin;scrollbar-color:#bac9da transparent;padding-right:9px}
+nav h2{margin:14px 0 2px;padding:0 10px;font-size:13px;font-weight:600;color:#4b6580;letter-spacing:.5px}
+nav h2:first-child{margin-top:4px}nav h2:not(:first-child){border-top:1px solid #d1dbe6;padding-top:16px}
+a{color:#265692;text-decoration:none}a:focus-visible,button:focus-visible{outline:2px solid #1670cc;outline-offset:-2px}
+nav a{padding:7px 11px;border-radius:6px;min-width:141px;display:flex;align-items:center;gap:13px;font-size:14px;white-space:nowrap}
+nav a span{font-weight:500;font-size:11px;font-variant-numeric:tabular-nums;opacity:.78}
+nav a:hover,nav a:focus-visible{background:white}nav a[aria-current=page]{color:white;background:#165ddd}
+figure{min-width:0;margin:0}figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 14px}
+h1{font-size:20px;margin:0}p{color:#52677f;margin:0}.notes{display:flex;gap:13px;align-items:baseline;color:#546c84;font-size:12px}.notes div{flex:1}#position{white-space:nowrap;font-variant-numeric:tabular-nums}
+img{display:block;margin:auto;max-width:100%;height:auto;border-radius:8px;border:1px solid #cfdced;box-shadow:0 6px 20px #102b480b}
+#open{font-size:13px;white-space:nowrap}.actions{display:flex;gap:6px;align-items:center}.actions button{cursor:pointer;height:32px;width:32px;border:1px solid #ccd7e5;background:#fff;color:#194579;font:19px/1 "Segoe UI",sans-serif;border-radius:7px}.actions button:hover{border-color:#1763db;background:#f4f8ff}.actions a{margin-right:7px}
+footer{margin-top:16px;color:#526881;font-size:13px}footer p{margin:4px 0}.screen{display:block;cursor:zoom-in}
+@media(max-width:800px){main{display:block;padding-top:14px}nav{position:relative;top:auto;flex-direction:row;overflow-x:auto;padding:0 0 10px;margin-bottom:8px;gap:3px}nav a{min-width:auto;gap:6px}nav h2{display:none}header small,em{font-size:12px}h1{font-size:17px}p{font-size:12px}nav a+ h2 +a{margin-left:14px}figcaption{align-items:flex-start}.actions{gap:4px}.notes{gap:6px}.actions button{width:30px;height:30px}}
+@media(max-width:510px){.actions a{display:none}header small{max-width:175px}.notes{flex-direction:column;gap:0}.notes div{flex:auto}}
+</style>
+</head>
+<body>
+<header><strong>mypanel<em>2.0</em></strong><small>Debian 12 · 测试机截图</small></header>
+<main>
+<nav aria-label="功能截图">
+<h2>面板与概览</h2>
+<a href="01-home.png" data-caption="资源计数、主机状态、流量和站点响应"><span>01</span>概览</a>
+<a href="08-monitor.png" data-caption="CPU 和内存使用曲线"><span>02</span>系统监控</a>
+<a href="19-search.png" data-caption="用功能名称、域名或实例名定位资源"><span>03</span>快速查找</a>
+<a href="11-dark.png" data-caption="概览在暗色主题下的显示效果"><span>04</span>深色模式</a>
+<a href="12-mobile.png" data-caption="窄屏上的资源状态和监控曲线"><span>05</span>手机概览</a>
+<a href="14-login.png" data-caption="从独立的 HTTPS 入口登录面板"><span>06</span>登录</a>
+<h2>网站与证书</h2>
+<a href="02-sites.png" data-caption="静态站点、HTTPS 与反向代理"><span>07</span>网站</a>
+<a href="21-site-settings.png" data-caption="域名、端口、TLS、路径代理与压缩"><span>08</span>网站配置</a>
+<a href="15-certificates.png" data-caption="托管证书与站点绑定"><span>09</span>证书</a>
+<a href="23-dns.png" data-caption="本地记录清单，使用文档示例地址"><span>10</span>DNS 管理</a>
+<a href="24-templates.png" data-caption="带域名变量的 HTML 首页"><span>11</span>网站模板</a>
+<a href="25-runtime.png" data-caption="测试用 Python 应用和可用操作"><span>12</span>运行环境</a>
+<a href="09-traffic.png" data-caption="按站点统计请求、状态码和响应时间"><span>13</span>网站监控</a>
+<a href="16-availability.png" data-caption="按小时查看本机对网站的定时检查记录"><span>14</span>可用性监测</a>
+<a href="13-mobile-sites.png" data-caption="在窄屏中逐个查看站点配置和操作"><span>15</span>手机网站</a>
+<h2>容器与数据库</h2>
+<a href="04-docker.png" data-caption="容器、编排和磁盘占用"><span>16</span>容器概览</a>
+<a href="05-containers.png" data-caption="镜像、端口、网络与单项和批量控制"><span>17</span>容器列表</a>
+<a href="17-compose.png" data-caption="Compose 项目和运行状态"><span>18</span>Docker 编排</a>
+<a href="33-image.png" data-caption="Nginx 镜像信息"><span>19</span>镜像详情</a>
+<a href="06-apps.png" data-caption="18 个应用和运行环境入口"><span>20</span>应用商店</a>
+<a href="03-database.png" data-caption="本机 MySQL 业务库与用户授权"><span>21</span>数据库</a>
+<a href="22-tables.png" data-caption="WordPress 实例使用的 MySQL 表"><span>22</span>数据表</a>
+<h2>系统与运维</h2>
+<a href="07-files.png" data-caption="站点目录及上传区"><span>23</span>文件管理</a>
+<a href="34-editor.png" data-caption="在面板中查看静态站点的首页源码"><span>24</span>文件编辑</a>
+<a href="18-terminal.png" data-caption="测试账号查看磁盘、内存与服务状态"><span>25</span>SSH 终端</a>
+<a href="28-ssh.png" data-caption="调整认证重试和会话保活参数"><span>26</span>SSH 管理</a>
+<a href="27-firewall.png" data-caption="预览 UFW 入站规则，尚未应用"><span>27</span>防火墙</a>
+<a href="26-processes.png" data-caption="按 CPU 使用情况查看进程和用户"><span>28</span>进程管理</a>
+<a href="20-disks.png" data-caption="挂载点、存储用量与阈值提醒"><span>29</span>磁盘管理</a>
+<a href="29-network.png" data-caption="一次性测试网络中的网卡与速率"><span>30</span>网络管理</a>
+<a href="30-vm.png" data-caption="本机 libvirt 资源概览"><span>31</span>虚拟机</a>
+<a href="10-tasks.png" data-caption="定时巡检、网站检查与执行记录"><span>32</span>计划任务</a>
+<a href="31-reports.png" data-caption="24 小时内的资源采样与峰值"><span>33</span>运维报表</a>
+<a href="32-alerts.png" data-caption="在面板设置中调整资源告警"><span>34</span>告警阈值</a>
+</nav>
+<figure>
+<figcaption>
+  <div aria-live="polite"><div class="notes"><span id="position">01 / 34</span><h1>概览</h1></div><p id="caption">资源计数、主机状态、流量和站点响应</p></div>
+  <div class="actions">
+    <a id="open" href="01-home.png" target="_blank" rel="noopener">查看原图 ↗</a>
+    <button type="button" id="prev" aria-label="上一张" title="上一张">‹</button>
+    <button type="button" id="next" aria-label="下一张" title="下一张">›</button>
+  </div>
+</figcaption>
+<a class="screen" href="01-home.png" target="_blank" rel="noopener" aria-label="在新标签中查看原图"><img src="01-home.png" alt="概览"></a>
+<footer><p>按左右方向键切换，点击截图可查看原图。实际管理操作请登录已安装的面板。</p><p>截图来自隔离测试环境，账号、地址和部分资源编号已替换为示例值。请求错误率包含故障与恢复测试产生的请求，不代表其他主机状态。</p></footer>
+</figure>
+</main>
+<script>
+const links=[...document.querySelectorAll('nav a')];
+const shot=document.querySelector('figure img');
+const nav=document.querySelector('nav');
+let index=0;
+function display(i){
+ index=(i+links.length)%links.length;
+ links.forEach((item,k)=>{if(index===k)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current')});
+ const a=links[index],title=a.lastChild.textContent;
+ document.querySelector('h1').textContent=title;
+ document.querySelector('#position').textContent=String(index+1).padStart(2,'0')+' / '+links.length;
+ document.querySelector('#caption').textContent=a.dataset.caption;
+ document.querySelector('#open').href=a.href;
+ document.querySelector('.screen').href=a.href;
+ document.title='mypanel 2.0 · '+title;
+ shot.src=a.href;shot.alt=title;
+ if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=a.offsetLeft-nav.clientWidth/2+a.clientWidth/2;
+ else if(a.offsetTop<nav.scrollTop||a.offsetTop+a.offsetHeight>nav.scrollTop+nav.clientHeight)nav.scrollTop=a.offsetTop-80;
+ window.scrollTo(0,0);
+}
+function choose(i){
+ display(i);
+ const fragment=links[index].getAttribute('href').slice(3,-4);
+ try{history.replaceState(null,'','#'+fragment)}catch{}
+}
+links.forEach((a,k)=>a.addEventListener('click',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();choose(k)}}));
+window.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();choose(index+(e.key==='ArrowLeft'?-1:1))}});
+document.querySelector('#next').onclick=()=>choose(index+1);
+document.querySelector('#prev').onclick=()=>choose(index-1);
+function readFragment(){display(Math.max(0,links.findIndex(a=>a.getAttribute('href').slice(3,-4)===location.hash.slice(1))))}
+window.addEventListener('hashchange',readFragment);
+readFragment();
+</script>
+</body>
+</html>

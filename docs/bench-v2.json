@@ -1,0 +1,124 @@
+{
+  "dateUTC": "2026-12-20",
+  "release": "mypanel 2.0.0",
+  "linuxX64ManifestSHA256": "ffd34cd7a4ba07e3ef25772e8ff27d7b99b73f999a71bccc08f3ec9dbc48fb2a",
+  "notes": [
+    "服务器本机回环 HTTPS。耗时单位毫秒。RSS 使用 KiB。资源体积为响应体字节数，不含头部和握手。",
+    "临时密码只由测试内存传入，管理辅助服务未启用。独立的两次安装分别用于系统流程和延时采样。",
+    "单连接先预热五次。HTML 和概览各四十个样本，主机、业务汇总和实时历史各三十个。重启到 TLS 健康响应测三次。",
+    "v1 取原有基线的三批中位数。v2 新增了 Caddy、管理、统计与认证业务，版本间数值只说明开销，不能归结为某一项优化。",
+    "Debian 来宾测试有四站、四个数据库实例、八个容器，包含七个已装应用。两轮预热，随后每轮依次读取强制刷新、复用清单及主机指标。"
+  ],
+  "target": {
+    "environment": {
+      "dateUTC": "2026-12-20",
+      "platform": "Ubuntu 26.04.1 LTS x86_64",
+      "systemd": 259,
+      "node": "24.24.0",
+      "openssl": "3.5.5",
+      "network": "isolated IPv4 loopback"
+    },
+    "websiteGateway": "Caddy 2.11.9",
+    "lifecycle": {
+      "install": 5399.0,
+      "restart_and_status": 1724.82
+    },
+    "benchmark": {
+      "rssKiB": 68656,
+      "login": {
+        "raw": 14993,
+        "compressed": 6174,
+        "revisit": 1214
+      },
+      "rawBytes": 199779,
+      "transferBytes": 66184,
+      "revisitBytes": 1214,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.68,
+        "p95": 2.509
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 1.51,
+        "p95": 6.369
+      },
+      "home.metrics": {
+        "n": 30,
+        "p50": 1.742,
+        "p95": 4.825
+      },
+      "home.summary": {
+        "n": 30,
+        "p50": 2.216,
+        "p95": 3.41
+      },
+      "monitor.series": {
+        "n": 30,
+        "p50": 1.244,
+        "p95": 2.551
+      },
+      "afterKiB": 78484,
+      "mode": "--bench",
+      "installMs": 5654.97,
+      "restartMs": [
+        862.99,
+        908.65,
+        855.64
+      ],
+      "medianRestartMs": 862.99,
+      "initialSavingPercent": 66.87,
+      "revisitSavingPercent": 98.17
+    }
+  },
+  "populated": {
+    "environment": "Debian 12 x86_64 QEMU, systemd 252, Docker 29.10.2, Compose 5.8.1",
+    "benchmark": {
+      "forcedInventoryMs": {
+        "n": 20,
+        "p50": 438.509,
+        "p95": 459.309
+      },
+      "reuseInventoryMs": {
+        "n": 20,
+        "p50": 16.727,
+        "p95": 24.514
+      },
+      "metricsMs": {
+        "n": 20,
+        "p50": 8.276,
+        "p95": 17.338
+      }
+    }
+  },
+  "historicalV1": {
+    "before": {
+      "count": 3,
+      "install": 4594.26,
+      "restart": 366.77,
+      "html": 1.535,
+      "html95": 2.696,
+      "overview": 1.206,
+      "overview95": 2.165,
+      "raw": 20888,
+      "transfer": 20888,
+      "revisit": 20888,
+      "rss": 61964,
+      "after": 63516
+    },
+    "after": {
+      "count": 3,
+      "install": 3187.23,
+      "restart": 359.88,
+      "html": 1.018,
+      "html95": 2.232,
+      "overview": 0.984,
+      "overview95": 1.818,
+      "raw": 20888,
+      "transfer": 8466,
+      "revisit": 2194,
+      "rss": 62180,
+      "after": 63564
+    }
+  }
+}

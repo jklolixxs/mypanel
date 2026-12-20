@@ -1,0 +1,139 @@
+2026-12-20 UTC | Ubuntu 26.04.1 LTS, systemd 259, Node.js v24.24.0
+tests/systemd.py --isolated
+tests/lifecycle.mjs
+tests/https.mjs
+PASS separate network namespace
+PASS clean systemd target
+PASS service is confined to test network
+PASS enabled
+PASS unmodified release unit verified
+Unrelated systemd diagnostics: 2
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS installed controller works without source and redacts redirected output
+PASS dedicated non-root process
+PASS no new privileges or effective capabilities
+PASS root ownership and restricted modes
+PASS wildcard IPv4 listening socket owned by service
+PASS loopback certificate and health
+PASS plain HTTP refused, wrong path rejected, correct entry served
+PASS sampled journal, argv and environment redact access fields
+PASS rerun keeps PID, certificate and credentials
+PASS reset changed account
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS new certificate
+PASS restore
+PASS automatic recovery from candidate startup failure
+PASS upgrade to verified candidate
+PASS rollback
+PASS no cleartext credentials, paths, CSRF or session tokens in unit journal
+PASS default uninstall retains configuration
+PASS reinstall retains credentials
+PASS confirmed purge removed unit, account, group and install root
+TIMING ms {"install": 2933.71, "restart_and_status": 1228.22}
+PASS purge requires explicit confirmation
+PASS host validation
+PASS reset needs terminal
+PASS dry-run leaves root absent
+PASS occupied port retries
+PASS bounded bind failure
+PASS failed initial health check
+PASS failed setup cleans files and account
+PASS clean staged install and verified HTTPS
+PASS password hashed
+PASS installed controller manifest
+PASS idempotent rerun
+PASS restart
+PASS interrupt during switch
+PASS interrupted switch restored service and secrets
+PASS credential rotation
+PASS renew and replace SAN
+PASS restore backup
+PASS reset failure
+PASS rollback after failed restart
+PASS changed package rejected
+PASS upgrade switches release
+PASS previous integrity checked before rollback
+PASS rollback preserves credentials
+PASS interrupted transaction recovery
+PASS cannot purge running service
+PASS retain uninstall
+PASS reinstall preserves configuration
+PASS confirmed purge
+PASS noninteractive redaction
+PASS HTTP rejected
+PASS untrusted certificate rejected
+PASS TLS 1.2 allowed
+PASS wrong paths uniformly empty 404
+PASS reject unrelated host
+PASS security headers
+PASS public HTML contains no credentials or network URLs
+PASS all relative assets
+PASS gzip round-trip and vary
+PASS gzip opt-out
+PASS per-encoding ETag
+PASS parallel sampling shared
+PASS private overview
+PASS login CSRF checks
+PASS request bound
+PASS cookie attributes
+PASS sensitive responses uncached and uncompressed
+PASS authorized data
+PASS logout requires csrf
+PASS logout invalidates server session
+PASS login rate limit uses peer address
+PASS idle timeout
+PASS absolute timeout
+PASS restart revokes cookies
+
+Windows | tests/browser.cjs | disposable local service
+Chromium 159.0.8154.113
+PASS 1440 login no horizontal overflow
+PASS 1440 show password
+PASS 1440 clear rejected password
+PASS 1440 overview no horizontal overflow
+PASS 1440 fingerprint
+PASS 1440 security no horizontal overflow
+PASS 1440 empty state
+PASS 1440 recover from network error
+PASS 1440 session reload and guide dismissal
+PASS 1440 logout persists
+PASS 1440 local assets and browser errors
+PASS 820 login no horizontal overflow
+PASS 820 show password
+PASS 820 clear rejected password
+PASS 820 overview no horizontal overflow
+PASS 820 fingerprint
+PASS 820 security no horizontal overflow
+PASS 820 empty state
+PASS 820 recover from network error
+PASS 820 session reload and guide dismissal
+PASS 820 logout persists
+PASS 820 local assets and browser errors
+PASS 390 login no horizontal overflow
+PASS 390 show password
+PASS 390 clear rejected password
+PASS 390 overview no horizontal overflow
+PASS 390 fingerprint
+PASS 390 security no horizontal overflow
+PASS 390 empty state
+PASS 390 recover from network error
+PASS 390 session reload and guide dismissal
+PASS 390 logout persists
+PASS 390 local assets and browser errors
+PASS 320 login no horizontal overflow
+PASS 320 show password
+PASS 320 clear rejected password
+PASS 320 overview no horizontal overflow
+PASS 320 fingerprint
+PASS 320 security no horizontal overflow
+PASS 320 empty state
+PASS 320 recover from network error
+PASS 320 session reload and guide dismissal
+PASS 320 logout persists
+PASS 320 local assets and browser errors

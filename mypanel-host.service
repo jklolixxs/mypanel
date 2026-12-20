@@ -1,0 +1,33 @@
+[Unit]
+Description=mypanel local system operations
+After=network.target
+PartOf=mypanel.service
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/mypanel/app
+ExecStart=/usr/bin/node /opt/mypanel/app/manager.mjs host
+RuntimeDirectory=mypanel-host
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+RestrictSUIDSGID=true
+ReadWritePaths=/opt/mypanel/private/host -/etc/ssh/sshd_config.d -/etc/docker -/etc/ufw -/var/lib/libvirt -/run/xtables.lock
+InaccessiblePaths=/opt/mypanel/data -/opt/mypanel/private/docker
+TasksMax=96
+MemoryMax=320M
+LimitCORE=0
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=mypanel.service

@@ -1,0 +1,104 @@
+mypanel · 2026-12-20 UTC
+最终交付包从已解压的源码存档独立重建，两份文件均逐字节一致。
+
+本机独立回读已核对 34 / 32 个文件、清单、模式、相对文档链接、独立 Node 二进制与许可摘要。未发现真实密钥、运行配置或临时文件的标记。除运行时与许可文件外，两包仅 mypanel.service 及其校验清单有差异。
+在独立网络命名空间中从最终压缩包复测。以下为测试记录。
+mypanel-linux-x64.tar.gz: OK
+清单、运行时和参数检查通过。计划写入 /opt/mypanel，创建专用用户和 systemd 单元。未改动系统。
+未实际操作 systemd、用户或网络。
+PASS separate network namespace
+PASS clean systemd target
+PASS service is confined to test network
+PASS enabled
+PASS unmodified release unit verified
+Unrelated systemd diagnostics: 2
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS installed controller works without source and redacts redirected output
+PASS dedicated non-root process
+PASS no new privileges or effective capabilities
+PASS root ownership and restricted modes
+PASS wildcard IPv4 listening socket owned by service
+PASS loopback certificate and health
+PASS plain HTTP refused, wrong path rejected, correct entry served
+PASS sampled journal, argv and environment redact access fields
+PASS rerun keeps PID, certificate and credentials
+PASS reset changed account
+PASS one-time terminal summary
+PASS real service login
+PASS real Linux metrics
+PASS real logout
+PASS new certificate
+PASS restore
+PASS automatic recovery from candidate startup failure
+PASS upgrade to verified candidate
+PASS rollback
+PASS no cleartext credentials, paths, CSRF or session tokens in unit journal
+PASS default uninstall retains configuration
+PASS reinstall retains credentials
+PASS confirmed purge removed unit, account, group and install root
+TIMING ms {"install": 3136.96, "restart_and_status": 1186.93}
+PASS purge requires explicit confirmation
+PASS host validation
+PASS reset needs terminal
+PASS dry-run leaves root absent
+PASS occupied port retries
+PASS bounded bind failure
+PASS failed initial health check
+PASS failed setup cleans files and account
+PASS clean staged install and verified HTTPS
+PASS password hashed
+PASS installed controller manifest
+PASS idempotent rerun
+PASS restart
+PASS interrupt during switch
+PASS interrupted switch restored service and secrets
+PASS credential rotation
+PASS renew and replace SAN
+PASS restore backup
+PASS reset failure
+PASS rollback after failed restart
+PASS changed package rejected
+PASS upgrade switches release
+PASS previous integrity checked before rollback
+PASS rollback preserves credentials
+PASS interrupted transaction recovery
+PASS cannot purge running service
+PASS retain uninstall
+PASS reinstall preserves configuration
+PASS confirmed purge
+PASS noninteractive redaction
+PASS HTTP rejected
+PASS untrusted certificate rejected
+PASS TLS 1.2 allowed
+PASS wrong paths uniformly empty 404
+PASS reject unrelated host
+PASS security headers
+PASS public HTML contains no credentials or network URLs
+PASS all relative assets
+PASS gzip round-trip and vary
+PASS gzip opt-out
+PASS per-encoding ETag
+PASS parallel sampling shared
+PASS private overview
+PASS login CSRF checks
+PASS request bound
+PASS cookie attributes
+PASS sensitive responses uncached and uncompressed
+PASS authorized data
+PASS logout requires csrf
+PASS logout invalidates server session
+PASS login rate limit uses peer address
+PASS idle timeout
+PASS absolute timeout
+PASS restart revokes cookies
+release checks complete
+
+安装测试清理复核，最后一项为具名网络命名空间数。
+no mypanel user, group, service, enable link or /opt installation
+QA workspace removed
+no matching temporary directories
+system Node unchanged
+0

@@ -1,0 +1,6 @@
+{
+  "assets": "export function assets() {\n  return async (path,req,res)=>{\n    const bytes=await readFile(assetPath(path));\n    res.writeHead(200,{'Content-Type':types.get(path),'Content-Length':bytes.length});\n    res.end(bytes);\n  };\n}\n",
+  "metrics": "export const metrics=()=>sample;\n",
+  "activate": "  activate(app,state){\n    if(stat(unit)) ensureOwnUnit(unit);\n    fs.copyFileSync(join(app,service),unit+'.new',fs.constants.COPYFILE_EXCL);\n    fs.chmodSync(unit+'.new',0o644);\n    fs.renameSync(unit+'.new',unit);\n    system('daemon-reload');\n    system(state.enabled?'enable':'disable',service);\n    if(state.active) {\n      call('systemctl',['reset-failed',service],[0,1]);\n      system('start',service);\n    }\n  }",
+  "sums": "sha256sum --check --strict --status SHA256SUMS ||\n  { echo \"安装清单校验失败，已中止。请重新获取可信完整包。\" >&2; exit 1; }\n"
+}

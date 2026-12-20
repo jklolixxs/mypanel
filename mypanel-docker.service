@@ -1,0 +1,38 @@
+[Unit]
+Description=mypanel local Docker operations
+After=docker.service
+PartOf=mypanel.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/node /opt/mypanel/app/manager.mjs docker
+WorkingDirectory=/opt/mypanel/app
+RuntimeDirectory=mypanel-docker
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+ProtectClock=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+ReadWritePaths=/opt/mypanel/private/docker
+InaccessiblePaths=/opt/mypanel/data -/opt/mypanel/private/host
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+TasksMax=140
+MemoryMax=512M
+LimitCORE=0
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=mypanel.service

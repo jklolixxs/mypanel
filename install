@@ -1,0 +1,68 @@
+#!/bin/bash
+set +x
+set -euo pipefail
+umask 077
+unset NODE_OPTIONS NODE_PATH NODE_DEBUG NODE_DEBUG_NATIVE NODE_EXTRA_CA_CERTS NODE_TLS_REJECT_UNAUTHORIZED SSLKEYLOGFILE OPENSSL_CONF OPENSSL_MODULES CDPATH
+if [[ $EUID == 0 ]]; then export PATH=/usr/sbin:/usr/bin:/sbin:/bin; fi
+cd -- "$(dirname -- "$0")"
+case "${1:-}" in
+  --help|-h)
+    cat <<'HELP'
+sudo bash install [--host DNS_OR_IPV4]    仅首次安装设置访问主机
+bash install --dry-run [--host DNS_OR_IPV4]
+sudo bash install status|reset|backup|restore|upgrade|rollback|uninstall
+sudo bash install renew [--host DNS_OR_IPV4]
+sudo bash install reset --clear-totp     丢失验证器时更换账号密码并解除动态码
+sudo bash install enable-docker|disable-docker|enable-host|disable-host
+sudo bash install purge --confirm-delete-mypanel
+HELP
+    exit 0 ;;
+esac
+if [[ "${1:-}" != "--dry-run" ]]; then
+  [[ $(uname -s) == Linux && -d /run/systemd/system && -d /opt ]] ||
+    { echo "需要 Linux、运行中的 systemd 和 /opt。" >&2; exit 1; }
+  (( EUID == 0 )) || { echo "请使用 sudo bash install。" >&2; exit 1; }
+fi
+command -v sha256sum >/dev/null || { echo "缺少 sha256sum。" >&2; exit 1; }
+check_package() {
+  if [[ ! -d runtime ]]; then
+    sha256sum --check --strict --status SHA256SUMS
+    return
+  fi
+  # Verify the bundled interpreter BEFORE executing it. Pin its digest independently
+  # of the package manifest. Only the exact verified line is excluded below.
+  local pinned='33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f'
+  local caddy_pin='a563843e11cbce39c557bd429ebb787d56f49d51d9bbb3292cd9b36b37a60cdf'
+  local actual
+  [[ -f runtime/caddy && ! -L runtime/caddy && -x runtime/caddy ]] || return 1
+  grep -Fqx "$caddy_pin  runtime/caddy" SHA256SUMS || return 1
+  actual=$(openssl dgst -sha256 -r runtime/caddy) || return 1
+  [[ ${actual%% *} == "$caddy_pin" ]] || return 1
+  [[ -f runtime/node && ! -L runtime && ! -L runtime/node ]] || return 1
+  grep -Fqx "$pinned  runtime/node" SHA256SUMS || return 1
+  actual=$(openssl dgst -sha256 -r runtime/node) || return 1
+  [[ ${actual%% *} == "$pinned" ]] || return 1
+  grep -Fvx -e "$pinned  runtime/node" -e "$caddy_pin  runtime/caddy" SHA256SUMS | sha256sum --check --strict --status -
+}
+check_package || { echo "安装清单校验失败，已中止。请重新获取可信完整包。" >&2; exit 1; }
+node_bin=/usr/bin/node
+if [[ -d runtime ]]; then
+  [[ $(uname -s) == Linux && $(uname -m) == x86_64 && -x runtime/node ]] ||
+    { echo "离线包要求 Linux x86_64，保留 runtime/node 的执行权限。" >&2; exit 1; }
+  node_bin=./runtime/node
+elif [[ "${1:-}" == "--dry-run" ]]; then
+  node_bin=node
+fi
+if ! command -v "$node_bin" >/dev/null || ! "$node_bin" --version >/dev/null 2>&1; then
+  echo "Node.js 无法运行。请检查架构、glibc 和解包位置的执行权限。" >&2
+  exit 1
+fi
+if [[ "${1:-}" == "--dry-run" ]]; then
+  exec "$node_bin" cli.mjs "$@"
+fi
+for cmd in flock systemctl useradd userdel groupdel getent id openssl /usr/sbin/nologin; do
+  command -v "$cmd" >/dev/null || { echo "缺少 $cmd，请先安装系统依赖。" >&2; exit 1; }
+done
+exec 9</opt
+flock -n 9 || { echo "有其他安装操作正在运行，请稍后重试。" >&2; exit 1; }
+exec "$node_bin" cli.mjs "$@"

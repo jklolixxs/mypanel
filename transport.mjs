@@ -1,0 +1,51 @@
+import { panel } from './panel.mjs';
+import { createServer } from 'node:https';
+
+export function makeServer(config, handler = panel(config)) {
+  const hosts = new Set([config.host, '127.0.0.1', 'localhost'].map((h) => h + ':' + config.port));
+  const server = createServer(
+    {
+      key: config.key,
+      cert: config.cert,
+      minVersion: 'TLSv1.2',
+      maxHeaderSize: 8192,
+      headersTimeout: 8000,
+      requestTimeout: 12000,
+      keepAliveTimeout: 4000,
+      connectionsCheckingInterval: 2000,
+      handshakeTimeout: 7000,
+    },
+    (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      );
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+      res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+      const base = '/' + config.entry + '/';
+      if (!hosts.has(req.headers.host?.toLowerCase())) return res.writeHead(404).end();
+      if (req.method === 'GET' && req.url === base.slice(0, -1))
+        return res.writeHead(308, { Location: base }).end();
+      if (!req.url.startsWith(base)) return res.writeHead(404).end();
+      const route = req.url.slice(base.length);
+      if (route === 'health' && req.method === 'GET') return res.writeHead(204).end();
+      Promise.resolve()
+        .then(() => handler(req, res, route))
+        .catch(() => {
+          if (res.headersSent) res.destroy();
+          else res.writeHead(500).end();
+        });
+    }
+  );
+  server.once('close', () => handler.cleanup?.());
+  server.on('clientError', (_, socket) => socket.destroy());
+  server.on('checkContinue', (_req, res) => res.writeHead(417).end());
+  server.maxConnections = 128;
+  server.maxRequestsPerSocket = 120;
+  server.setTimeout(15000);
+  return server;
+}

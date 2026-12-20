@@ -1,0 +1,242 @@
+{
+  "environment": {
+    "dateUTC": "2026-12-20",
+    "platform": "Ubuntu 26.04.1 LTS x86_64",
+    "systemd": 259,
+    "node": "24.24.0",
+    "openssl": "3.5.5",
+    "network": "isolated IPv4 loopback"
+  },
+  "notes": [
+    "pilot 使用首次改动的校验路径，未纳入正式组。",
+    "runs 为三对安装，顺序见 mode，接口各预热 5 次测 40 次。",
+    "summary 为每组中位数。启动取每侧 9 次重启至 TLS 204 的中位数。HTML、概览各列取 3 个批次的对应分位数的中位数。",
+    "用时为 ms，transfer、raw、revisit 为字节，rss、after 是请求前后服务进程的 KiB。"
+  ],
+  "pilot": [
+    {
+      "rssKiB": 61888,
+      "rawBytes": 20888,
+      "transferBytes": 20888,
+      "revisitBytes": 20888,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.285,
+        "p95": 2.672
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 1.15,
+        "p95": 2.213
+      },
+      "afterKiB": 63532,
+      "mode": "--bench-before",
+      "installMs": 4088.46,
+      "restartMs": [
+        407.78,
+        326.96,
+        387.33
+      ]
+    },
+    {
+      "rssKiB": 62200,
+      "rawBytes": 20888,
+      "transferBytes": 8466,
+      "revisitBytes": 2194,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.122,
+        "p95": 1.875
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 0.959,
+        "p95": 1.786
+      },
+      "afterKiB": 63520,
+      "mode": "--bench-after",
+      "installMs": 4647.41,
+      "restartMs": [
+        387.04,
+        352.91,
+        386.36
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "rssKiB": 62172,
+      "rawBytes": 20888,
+      "transferBytes": 8466,
+      "revisitBytes": 2194,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.285,
+        "p95": 2.826
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 1.102,
+        "p95": 1.818
+      },
+      "afterKiB": 63564,
+      "mode": "--bench-after",
+      "installMs": 2981.34,
+      "restartMs": [
+        342.84,
+        317.95,
+        371.81
+      ]
+    },
+    {
+      "rssKiB": 61964,
+      "rawBytes": 20888,
+      "transferBytes": 20888,
+      "revisitBytes": 20888,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.133,
+        "p95": 2.071
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 1.106,
+        "p95": 2.165
+      },
+      "afterKiB": 63596,
+      "mode": "--bench-before",
+      "installMs": 4651.68,
+      "restartMs": [
+        371.73,
+        384.79,
+        366.77
+      ]
+    },
+    {
+      "rssKiB": 61980,
+      "rawBytes": 20888,
+      "transferBytes": 20888,
+      "revisitBytes": 20888,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.648,
+        "p95": 2.801
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 1.741,
+        "p95": 2.8
+      },
+      "afterKiB": 63488,
+      "mode": "--bench-before",
+      "installMs": 4552.91,
+      "restartMs": [
+        318.03,
+        375.52,
+        367.54
+      ]
+    },
+    {
+      "rssKiB": 62248,
+      "rawBytes": 20888,
+      "transferBytes": 8466,
+      "revisitBytes": 2194,
+      "htmlMs": {
+        "n": 40,
+        "p50": 0.946,
+        "p95": 2.17
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 0.984,
+        "p95": 1.885
+      },
+      "afterKiB": 63720,
+      "mode": "--bench-after",
+      "installMs": 3187.23,
+      "restartMs": [
+        344.43,
+        388.17,
+        352.14
+      ]
+    },
+    {
+      "rssKiB": 62180,
+      "rawBytes": 20888,
+      "transferBytes": 8466,
+      "revisitBytes": 2194,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.018,
+        "p95": 2.232
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 0.982,
+        "p95": 1.787
+      },
+      "afterKiB": 63436,
+      "mode": "--bench-after",
+      "installMs": 3340.75,
+      "restartMs": [
+        435.15,
+        388.74,
+        359.88
+      ]
+    },
+    {
+      "rssKiB": 61944,
+      "rawBytes": 20888,
+      "transferBytes": 20888,
+      "revisitBytes": 20888,
+      "htmlMs": {
+        "n": 40,
+        "p50": 1.535,
+        "p95": 2.696
+      },
+      "overviewMs": {
+        "n": 40,
+        "p50": 1.206,
+        "p95": 1.929
+      },
+      "afterKiB": 63516,
+      "mode": "--bench-before",
+      "installMs": 4594.26,
+      "restartMs": [
+        340.14,
+        326.24,
+        326.41
+      ]
+    }
+  ],
+  "summary": {
+    "before": {
+      "count": 3,
+      "install": 4594.26,
+      "restart": 366.77,
+      "html": 1.535,
+      "html95": 2.696,
+      "overview": 1.206,
+      "overview95": 2.165,
+      "raw": 20888,
+      "transfer": 20888,
+      "revisit": 20888,
+      "rss": 61964,
+      "after": 63516
+    },
+    "after": {
+      "count": 3,
+      "install": 3187.23,
+      "restart": 359.88,
+      "html": 1.018,
+      "html95": 2.232,
+      "overview": 0.984,
+      "overview95": 1.818,
+      "raw": 20888,
+      "transfer": 8466,
+      "revisit": 2194,
+      "rss": 62180,
+      "after": 63564
+    }
+  }
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="top" x2=".85" y2="1"><stop stop-color="#e2f5ff"/><stop offset="1" stop-color="#8bbffd"/></linearGradient>
+    <linearGradient id="front"><stop stop-color="#4b8ee2"/><stop offset="1" stop-color="#2457a5"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#163a78"/><stop offset="1" stop-color="#2761b3"/></linearGradient>
+    <g id="tray">
+      <path d="m103 100 128-65q9-5 18 0l128 65v30q0 6-6 9l-123 63q-8 4-16 0l-123-63q-6-3-6-9z" fill="url(#front)" stroke="#80c8fa"/>
+      <path d="m240 174 137-73v29q0 6-6 9l-123 63-8 2z" fill="url(#side)"/>
+      <path d="m109 95 122-62q9-5 18 0l122 62q12 6 0 12l-122 63q-9 5-18 0l-122-63q-12-6 0-12Z" fill="url(#top)" stroke="#edffff" stroke-width="1.5"/>
+      <path d="m116 119 109 56v16l-109-56Z" fill="#0d3269"/>
+      <g stroke-width="4">
+        <path d="m125 131 28 14" stroke="#62efdb"/>
+        <path d="m190 165 2 1m8 4 2 1m8 4 2 1" stroke="#9ecfff"/>
+      </g>
+      <path d="m264 172v13m8-17v13m8-17v13m8-17v13m8-17v13m8-17v13m8-17v13m8-17v13m8-17v13m8-17v13m8-17v13m8-17v13" stroke="#578fe3" stroke-width="3"/>
+    </g>
+    <g id="pin"><circle r="10" fill="#143655" stroke="#539bcd"/><circle r="4" fill="#5ff0d8"/></g>
+  </defs>
+  <g stroke="#487eac" stroke-width="1.4">
+    <path d="m172 154-61-32V76L60 50M341 151l60-31V84l38-20M150 190 69 149l-34 18m283 49 63 33 62-32m-273 34L65 305m229-19 95 49"/>
+    <path stroke-dasharray="4 7" d="M240 20v340M49 230l190-98 191 98-191 98z"/>
+    <path d="m96 242 132-68q12-6 24 0l132 68q14 8 0 15l-132 69q-12 6-24 0L96 257Q82 249 96 242z" fill="#174674" stroke="#489ddd"/>
+    <path d="m96 267 132 69q12 6 24 0l132-69" stroke="#5ed4cf"/>
+  </g>
+  <use href="#pin" x="60" y="50"/><use href="#pin" x="439" y="64"/><use href="#pin" x="65" y="305"/>
+  <use href="#pin" x="389" y="335"/><use href="#pin" x="35" y="167"/><use href="#pin" x="443" y="217"/>
+  <use href="#tray" y="111"/>
+  <use href="#tray" y="59"/>
+  <use href="#tray" y="7"/>
+  <path d="m184 107 30-16 26 14 26-14 30 16-30 16-26-14-26 14z" fill="#165db8"/>
+  <path d="m194 113 20-10 26 13 26-13 20 10" stroke="#5ee3e4" stroke-width="5"/>
+</svg>

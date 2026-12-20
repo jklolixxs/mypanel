@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <title>mypanel · 服务器面板</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./panel.css">
+  <script type="module" src="./panel.js"></script>
+</head>
+<body>
+<main id="access">
+  <section class="mast">
+    <div class="brand"><img src="./mark.svg" alt="" width="37" height="37">mypanel</div>
+    <img class="rack" src="./rack.svg" alt="" width="480" height="380">
+    <div class="mast-foot"><span>服务器控制台</span><span>Linux</span></div>
+  </section>
+  <div class="entry">
+    <form id="login" method="post" autocomplete="on">
+      <h1 tabindex="-1" id="welcome">登录面板</h1>
+      <p id="access-hint">使用安装时生成的管理账号和密码。</p>
+      <div id="identity-fields">
+      <label for="account">管理账号</label>
+      <input id="account" name="username" required autocomplete="username" maxlength="128" spellcheck="false" autocapitalize="none">
+      <label for="password">密码</label>
+      <div class="secret">
+        <input id="password" type="password" name="password" required autocomplete="current-password" maxlength="256">
+        <button id="reveal" type="button" aria-pressed="false">显示</button>
+      </div>
+      </div>
+      <div id="factor-fields" hidden>
+        <label for="login-code">验证器动态码</label>
+        <input id="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled required>
+        <button type="button" id="back-login">返回账号登录</button>
+      </div>
+      <p id="auth-note" role="status" aria-live="polite"></p>
+      <noscript>请启用 JavaScript 后重新加载。</noscript>
+      <button class="primary" id="enter" disabled>登录</button>
+      <details>
+        <summary>找不到登录凭据？</summary>
+        <p>在服务器的安装包目录运行 <code>sudo bash install status</code> 查看账号。忘记密码时运行 <code>sudo bash install reset</code>，所有会话将失效。</p>
+      </details>
+    </form>
+  </div>
+</main>
+<div id="console" hidden></div>
+<div id="notices" role="status" aria-live="polite"></div>
+</body>
+</html>
