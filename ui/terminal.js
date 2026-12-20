@@ -84,6 +84,7 @@ export async function render() {
     heading = toolbar(),
     slot = D('terminal-slot');
   const { rows, local } = await api('hosts.list');
+  if (serial !== C.version) return;
   const item = C.params.item || { host: C.params.host || '127.0.0.1' };
   const state = D('row', status('未连接'));
   let active,
