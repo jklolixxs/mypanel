@@ -8,9 +8,10 @@ const note = (s) => {
   $('auth-note').textContent = s;
 };
 async function request(path, body, background = false, signal) {
+  const session = current;
   const headers = { 'X-Mypanel': '1' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (current?.csrf) headers['X-CSRF-Token'] = current.csrf;
+  if (session?.csrf) headers['X-CSRF-Token'] = session.csrf;
   if (background) headers['X-Panel-Background'] = '1';
   let res;
   try {
@@ -27,6 +28,7 @@ async function request(path, body, background = false, signal) {
     throw Error('连接失败，请检查网络和证书后重试。');
   }
   const data = await res.json().catch(() => null);
+  if (session !== current) throw new DOMException('会话已切换', 'AbortError');
   if (!res.ok) {
     if (res.status === 401 && path !== 'login' && current) end('会话已到期，请重新登录。');
     const msg =
@@ -94,7 +96,7 @@ async function logout() {
     await request('logout', {});
     end('已退出登录。');
   } catch (e) {
-    if (!current || e.code === 401) return;
+    if (!current || e.code === 401 || e.name === 'AbortError') return;
     throw e;
   }
 }

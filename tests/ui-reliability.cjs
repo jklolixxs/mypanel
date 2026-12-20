@@ -58,6 +58,22 @@ async function suite({ browser, manager, url, user, password }) {
   await login(p, url, user, password);
   await ready('home');
 
+  const sessionRead = delay('home.metrics');
+  await refresh.click();
+  await sessionRead.started;
+  await p.locator('.top-actions [aria-label="退出登录"]').click();
+  await p.locator('#access').waitFor();
+  await p.fill('#account', user);
+  await p.fill('#password', password);
+  await p.click('#enter');
+  await ready('home');
+  await sessionRead.release(401);
+  assert.ok(await p.locator('.overview').isVisible(), 'old request logged out the new session');
+  await refresh.click();
+  await refreshDone();
+  assert.equal(await p.locator('.sample-error .tip').count(), 0);
+  pass('expired request from a previous login leaves the new session usable');
+
   const hosts = delay('hosts.list');
   await click('终端');
   await hosts.started;
@@ -70,6 +86,12 @@ async function suite({ browser, manager, url, user, password }) {
   await ready('home');
   assert.equal(await p.locator('.monitor-pane .tabs .selected').innerText(), '磁盘 IO');
   pass('late terminal inventory leaves the overview refresh and chart selection intact');
+
+  await p.route(url + 'api/action', (route) => route.fulfill({ status: 401, json: {} }), { times: 1 });
+  await refresh.click();
+  await p.locator('#access').waitFor();
+  assert.match(await p.innerText('#auth-note'), /会话已到期/);
+  pass('a 401 for the current session still returns to login');
 
   assert.deepEqual(errors, []);
   await p.close();
