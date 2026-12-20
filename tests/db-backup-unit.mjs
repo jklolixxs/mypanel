@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { Store, id } from '../lib/base.mjs';
+import { Store, id, run } from '../lib/base.mjs';
 import { Databases } from '../lib/databases.mjs';
 
 function fixture(t, engine = 'redis') {
@@ -72,4 +72,16 @@ test('Redis backup and restore distinguish zero remaining milliseconds from a pe
   assert.deepEqual(fs.readFileSync(join(db.backups, backup.id)), encode(records));
   assert.deepEqual(await call('restore', { backup: backup.id, name: '1' }), { name: '1' });
   assert.deepEqual(writes, [['61', '0', '00ff'], ['62', '1', 'aa'], ['63', '15', 'bb']]);
+});
+
+test('Redis export accepts a scan batch over 4 MiB without increasing normal read limits', async (t) => {
+  const { db, row } = fixture(t);
+  // Exercise the actual subprocess output limit with three 768 KiB DUMP payloads.
+  const output = `const value = 'ff'.repeat(768 * 1024);
+    process.stdout.write(JSON.stringify(['0', ['61', '62', '63'].map(k => [k, -1, value])]))`;
+  db.engine.cmd = async (_args, options) => run(process.execPath, ['-e', output], options);
+  const data = JSON.parse((await db.dump(row, { name: '0' })).toString());
+  assert.deepEqual(data.map(([k]) => k), ['61', '62', '63']);
+  assert.ok(data.every(([, , value]) => value.length === 2 * 768 * 1024));
+  await assert.rejects(db.redis(row, '0', ['GET', 'sample']), { status: 413 });
 });
