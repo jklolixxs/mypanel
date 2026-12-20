@@ -22,3 +22,11 @@ try {
 } finally {
   Resolver.prototype.resolve = resolve;
 }
+
+const record = { type: 'A', content: '192.0.2.8', ttl: 1 };
+await dns('save', { ...record, name: 'short.test' });
+await dns('save', { ...record, name: 'proxied.test', proxied: true });
+const zone = await dns('export');
+assert.match(zone, /^short\.test\.\t1\tIN\tA\t\t192\.0\.2\.8$/m);
+assert.match(zone, /^proxied\.test\.\t300\tIN\tA\t\t192\.0\.2\.8$/m);
+console.log('PASS zone export distinguishes one-second local TTLs from automatic proxy TTLs');
