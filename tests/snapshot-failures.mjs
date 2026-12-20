@@ -115,3 +115,40 @@ test('Missing new database backup never causes the only remaining copy to be pru
   assert.deepEqual(removed, []);
   assert.deepEqual(store.get('tasks')[0].artifacts, [old.id]);
 });
+
+for (const failure of ['inventory', 'delete']) {
+  test('A failed backup ' + failure + ' is retried by the next run without losing track of new copies', async (t) => {
+    const { tasks, store } = fixture(t);
+    const db = { id: id(), name: 'db', state: 'running' };
+    const copies = [];
+    let fault = false;
+    tasks.m.call = async (_, op, input) => {
+      if (op === 'db.list') return { rows: [db] };
+      if (op === 'db.backup') {
+        const entry = { id: id(), size: 256 };
+        copies.unshift(entry);
+        return entry;
+      }
+      if (fault && op === (failure === 'inventory' ? 'db.backups' : 'db.deleteBackup')) throw Error('offline');
+      if (op === 'db.backups') return structuredClone(copies);
+      assert.equal(op, 'db.deleteBackup');
+      const index = copies.findIndex((x) => x.id === input.backup);
+      assert.ok(index >= 0);
+      copies.splice(index, 1);
+    };
+    const job = await tasks.handle('save', {
+      kind: 'database', target: db.id, name: 'daily', database: 'demo', cycle: 'daily', time: '03:00', keep: 1,
+    });
+    const run = () => tasks.handle('run', { id: job.id });
+    await run();
+    fault = true;
+    await assert.rejects(run(), { status: 422 });
+    assert.equal(copies.length, 2);
+    assert.equal(store.get('tasks')[0].last.ok, false);
+    assert.deepEqual(store.get('tasks')[0].artifacts, copies.map((x) => x.id));
+    fault = false;
+    const latest = await run();
+    assert.deepEqual(copies.map((x) => x.id), [latest.artifact]);
+    assert.deepEqual(store.get('tasks')[0].artifacts, [latest.artifact]);
+  });
+}
