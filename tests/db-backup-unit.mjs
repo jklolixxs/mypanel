@@ -132,3 +132,27 @@ test('A backup index collision never overwrites or cleans up an existing file', 
   assert.throws(() => saveBundle(file, Buffer.from('new'), () => assert.fail()), { code: 'EEXIST' });
   assert.equal(fs.readFileSync(file, 'utf8'), 'existing');
 });
+
+test('MongoDB restore selects only the source database and renames its collections', async (t) => {
+  const { db, row, call } = fixture(t, 'mongo');
+  const backup = db.saveBackup(row, 'original', Buffer.from('archive'));
+  const names = [];
+  db.list = async () => names;
+  db.exec = async (_row, args) => {
+    assert.ok(args.includes('--nsInclude=original.*'));
+    assert.ok(args.includes('--nsFrom=original.*'));
+    assert.ok(args.includes('--nsTo=verified.*'));
+    names.push('verified');
+  };
+  assert.deepEqual(await call('restore', { name: 'verified', backup: backup.id }), { name: 'verified' });
+  assert.deepEqual(db.store.get('dbmeta').map((x) => x.name), ['verified']);
+});
+
+test('MongoDB restore rejects a successful command with no matching collections', async (t) => {
+  const { db, row, call } = fixture(t, 'mongo');
+  const backup = db.saveBackup(row, 'incorrect', Buffer.from('archive'));
+  db.list = async () => ['existing'];
+  db.exec = async () => '';
+  await assert.rejects(call('restore', { name: 'intended', backup: backup.id }), { status: 422 });
+  assert.deepEqual(db.store.get('dbmeta'), []);
+});
