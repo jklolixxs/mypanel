@@ -60,6 +60,30 @@ async function suite({ browser, manager, url, user, password }) {
   await login(p, url, user, password);
   await ready('home');
 
+  const sample = manager.monitor.sample;
+  const reading = await manager.monitor.sample();
+  let cpu = 13;
+  manager.monitor.sample = async () => ({ ...reading, at: Date.now(), cpu });
+  await click('概览');
+  await ready('home');
+  const gauge = p.locator('.gauge').filter({ hasText: 'CPU' });
+  assert.match(await gauge.innerText(), /13\s*%/);
+  cpu = 73;
+  const metrics = delay('home.metrics');
+  await refresh.click();
+  await metrics.started;
+  await gauge.focus();
+  await metrics.release();
+  await refreshDone();
+  assert.ok(await gauge.evaluate((el) => el === document.activeElement), 'gauge lost keyboard focus');
+  assert.match(await gauge.innerText(), /73\s*%/);
+  await p.keyboard.press('Enter');
+  assert.match(await p.locator('dialog[open] .pairs').first().innerText(), /73%/);
+  await p.keyboard.press('Escape');
+  await p.locator('dialog[open]').waitFor({ state: 'hidden' });
+  manager.monitor.sample = sample;
+  pass('a focused CPU gauge and its details follow the latest reading');
+
   const draft = p.locator('dialog textarea[name="content"]');
   const memo = p.locator('.memo');
   const save = delay('memo.save');

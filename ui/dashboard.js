@@ -844,7 +844,9 @@ export async function render(route, page) {
         const latest = await api('home.metrics', {}, !manual);
         if (serial !== C.version) return;
         m = latest;
-        if (!holder.contains(document.activeElement)) holder.replaceChildren(dials(m));
+        const focused = [...holder.querySelectorAll('.gauge')].indexOf(document.activeElement);
+        holder.replaceChildren(dials(m));
+        if (focused >= 0) holder.querySelectorAll('.gauge')[focused]?.focus({ preventScroll: true });
         info.update(m);
         stampLabel(m.at);
         await chart.update(m, manual);
