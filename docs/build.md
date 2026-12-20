@@ -37,6 +37,18 @@ python3 -I tests/bundle.py ../mypanel-v2.1.0-linux-x64.tar.gz \
 - 打包器以固定成员顺序、时间、权限和 gzip 头写入 USTAR，随后逐项回读。目标文件必须不存在。同一环境、源码、依赖下可构建两次比较哈希。`.sha256` 中的文件名应与实际包名一致。
 - 程序对应源码按 [GPL v3](../LICENSE) 交付。分发时请保留 [NOTICE](../NOTICE.md)、运行时许可、第三方许可和构建脚本。
 
+### 更新一键安装命令
+
+仓库根目录的 `install.sh` 负责下载已发布的 Linux x64 包。包内的 `install` 负责安装和维护。发布新版本后，先从公开下载地址取回附件并与本地构建摘要核对，再更新 `main` 上 `install.sh` 的 `version` 和 `sha`，同步中英文 README 和安装文档中的版本号。不要用尚未发布的包替换线上安装目标。
+
+在 Linux x86_64 上运行以下命令。最后一步会下载并校验发行包，保留解包目录，方便在隔离主机上继续测试。
+
+```bash
+bash -n install.sh
+shellcheck install.sh
+bash install.sh --dry-run --host panel.example.org
+```
+
 ## 本机回归
 
 ```bash

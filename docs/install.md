@@ -4,15 +4,42 @@
 
 **公网风险**  服务从首次启动就监听 `0.0.0.0`。请先在安全组和主机防火墙收紧入站规则，保留现有 SSH 通道，安装后仅对可信管理来源放行选中的单个 TCP 端口。脚本不会修改防火墙、现有站点或 Docker。随机入口和端口不能替代身份验证及访问控制。
 
+## 一键安装
+
+适用于首次安装的 Linux x86_64 服务器。先确认[系统依赖](#安装到目标-linux-主机)，并准备好 curl、系统 CA 证书、tar 和 gzip。使用 root 或有 sudo 权限的账号登录 SSH，在可信的交互式终端运行以下命令。
+
+```bash
+bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh')"
+```
+
+[查看脚本原文](https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh) · [查看提交历史](https://github.com/jklolixxs/mypanel/commits/main/install.sh)
+
+1. 按提示输入管理域名或单个 IPv4 地址，省略 `https://`、端口和路径。域名须指向这台服务器。
+2. 脚本在主目录下创建私有目录，下载 v2.1.0 Linux x64 发行包，核对固定的 SHA-256 后解包。预检通过才会调用包内的 `install`。请记下终端显示的目录，后续使用可选工具时进入其中的 `mypanel/`。
+3. 保存终端显示的完整 HTTPS 地址、账号、一次性密码和证书指纹。通过 SSH [核对指纹](#证书信任)后再登录，保留随机路径和末尾斜线。请勿重定向输出或公开终端截图。
+
+如果已有 `/opt/mypanel`，一键安装会停止。已有实例请看[升级和回退](#升级和回退)。Docker 管理、主机管理及 OpenResty 与 Xray 联动均需[另行启用](#启用管理功能)。
+
+### 先审阅再执行
+
+上面的一行命令会直接执行 GitHub `main` 分支的脚本。内置摘要校验的是发行包。若需先审阅脚本，在新的私有目录中下载并查看文件。
+
+```bash
+curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh' -o install.sh
+cat install.sh
+```
+
+确认内容可信后，在同一目录运行 `bash install.sh`。只想验证安装包和参数时，运行 `bash install.sh --dry-run`。预检会下载并解包，保留安装文件，不创建系统用户或启动服务。
+
 ## 安装到目标 Linux 主机
 
-推荐使用 `mypanel-v2.1.0-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
+手动或离线安装推荐使用 `mypanel-v2.1.0-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
 
 - 基本依赖包括运行中的 systemd 247+、Bash、OpenSSL 3、GNU coreutils、grep、flock、getent、系统用户管理工具、`/usr/sbin/nologin` 和可信、可执行的 `/opt`。
 - `mypanel-v2.1.0-source.tar.gz` 不带 Linux 运行时。使用源码安装时需系统提供 `/usr/bin/node` 22.18 或更高版本。网站管理需要兼容的 `/usr/bin/caddy`，建议与离线包使用同一版本。缺少 Caddy 时源码版不启用网站服务。
 - 新装默认启动 HTTPS 管理服务和独立的网站服务。没有站点时 Caddy 只监听本机 Unix 套接字。脚本不会自动安装 Docker，也不接管已有网站、数据库或 Web 服务。升级 v1 请直接查看[升级和回退](#升级和回退)。
 
-1. 使用可信渠道传输压缩包和摘要，在管理员独占的新目录核对摘要。将摘要与另一个可信来源的发布值比对，同一来源的摘要只能检出文件损坏。不要直接运行网络脚本。
+1. 使用可信渠道传输压缩包和摘要，在管理员独占的新目录核对摘要。将摘要与另一个可信来源的发布值比对，同一来源的摘要只能检出文件损坏。
 2. 使用以下命令检查与安装。示例中的 `panel.example.org` 必须先换成你实际使用的管理域名或单个 IPv4，域名须指向这台主机。命令中的 `sudo` 在 root 会话可省略。
 
 ```bash

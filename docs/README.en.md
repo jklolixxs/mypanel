@@ -6,44 +6,21 @@ mypanel is a self-hosted control panel for one Linux server. It provides a Chine
 
 [View the dashboard](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/01-home.png) · [Browse all screenshots](https://github.com/jklolixxs/mypanel/tree/v2.1.0/preview)
 
-## Optional OpenResty and Xray integration
-
-Version 2.1.0 adds **网站 → Xray 联动** for status, validated edits, start, stop, restart, event logs and one-version rollback. The optional service manages dedicated REALITY / Vision and XHTTP listeners. It keeps the panel on its original management port and leaves existing Caddy websites in place. TCP 443 must be available. The first configuration is saved in a stopped state and defaults to loopback.
-
-OpenResty and Xray require separate installation and explicit authorization. The [deployment guide](openresty-xray.md#部署) includes a pinned installer for Debian 12 amd64. [View the new page](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/35-xray.png).
-
 ## Install on a fresh server
 
 The offline archive targets x86-64 Linux with glibc, a running systemd 247 or newer, Bash, OpenSSL 3, GNU coreutils, grep, flock, getent, account management tools and an executable `/opt`. The download below needs curl and tar. Node.js and Caddy are bundled. Docker and host management are optional and disabled on first install.
 
 **Restrict inbound connections before installation.** Keep SSH available. The panel starts listening on all IPv4 interfaces on a randomly selected port. Allow only trusted administrators to reach that port.
 
-Replace `panel.example.org` with your management hostname or IPv4 address. Run these commands from a private interactive Bash session. The example assumes a fresh installation and a user with sudo access.
+Run this one line in a private, interactive SSH terminal as root or a user with sudo access. Enter the management hostname or IPv4 address when prompted, without a scheme, port or path.
 
 ```bash
-(
-  set -eu
-  umask 077
-  host=panel.example.org
-  test "$host" != panel.example.org || { echo 'Set host to your management hostname or IPv4 first.'; exit 1; }
-  work=$(mktemp -d "$HOME/mypanel-v2.1.0.XXXXXXXX")
-  cd "$work"
-  printf 'Installer directory: %s\n' "$work"
-  file=mypanel-v2.1.0-linux-x64.tar.gz
-  url=https://github.com/jklolixxs/mypanel/releases/download/v2.1.0
-  curl -fL --proto '=https' --proto-redir '=https' --retry 3 -o "$file" "$url/$file"
-  sha=fe75fa38f7509513184104f8007c3704766de103f919969271a1079abd9390be
-  printf '%s  %s\n' "$sha" "$file" | sha256sum --check --strict -
-  tar -xzf "$file"
-  cd mypanel
-  bash install --dry-run --host "$host"
-  if [ "$(id -u)" -eq 0 ]; then
-    bash install --host "$host"
-  else
-    sudo bash install --host "$host"
-  fi
-)
+bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh')"
 ```
+
+[Read the script](https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh) · [Manual or offline installation](install.md#安装到目标-linux-主机) · [Upgrading an existing installation](#source-and-updates)
+
+The command runs the script from `main`. It downloads the v2.1.0 Linux archive, checks the pinned SHA-256 digest and runs a preflight check before installing. If `/opt/mypanel` already exists, installation stops. To inspect the script first, save it locally and review it before running `bash install.sh`.
 
 Save the complete HTTPS address, account name, one-time password and certificate fingerprint in a private place. Compare the certificate fingerprint over your trusted SSH connection before signing in. The random path and trailing slash are required. The root URL returns 404.
 
@@ -51,6 +28,12 @@ Save the complete HTTPS address, account name, one-time password and certificate
 sudo bash /opt/mypanel/app/install status
 sudo openssl x509 -in /opt/mypanel/etc/server.crt -noout -fingerprint -sha256 -dates
 ```
+
+## Optional OpenResty and Xray integration
+
+Version 2.1.0 adds **网站 → Xray 联动** for status, validated edits, start, stop, restart, event logs and one-version rollback. The optional service manages dedicated REALITY / Vision and XHTTP listeners. It keeps the panel on its original management port and leaves existing Caddy websites in place. TCP 443 must be available. The first configuration is saved in a stopped state and defaults to loopback.
+
+OpenResty and Xray require separate installation and explicit authorization. The [deployment guide](openresty-xray.md#部署) includes a pinned installer for Debian 12 amd64. [View the new page](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/35-xray.png).
 
 ## Source and updates
 

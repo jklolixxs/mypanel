@@ -5,6 +5,7 @@
 <p align="center"><strong>在一台 Linux 服务器上管理网站、容器、数据库和备份</strong><br>
 A self-hosted control panel for a single Linux server.</p>
 <p align="center">
+  <a href="#快速安装">一键安装</a> ·
   <a href="https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0">下载 v2.1.0</a> ·
   <a href="docs/install.md">安装与维护</a> ·
   <a href="docs/openresty-xray.md">OpenResty 与 Xray</a> ·
@@ -14,6 +15,31 @@ A self-hosted control panel for a single Linux server.</p>
 </p>
 
 mypanel 是面向个人 VPS 和单机服务的中文管理面板。打开概览即可查看负载、磁盘、流量和站点响应。点击资源读数进入详情，也可以用 `Ctrl+K` 搜索网站、数据库和常用操作。
+
+## 快速安装
+
+**首次安装 · Linux x86_64**　需要 glibc、systemd 247+、OpenSSL 3、Bash、curl 和 tar。[完整依赖](docs/install.md#安装到目标-linux-主机) · [已有实例请按升级步骤操作](docs/install.md#升级和回退)
+
+> [!IMPORTANT]
+> 面板启动后会监听所有 IPv4 接口。请先限制安全组和防火墙的入站访问，保留 SSH 通道。安装后仅向可信管理地址开放分配的端口。
+
+在服务器的交互式 SSH 终端中复制执行这一行，按提示输入管理域名或 IPv4 地址，无需替换命令中的任何内容。
+
+```bash
+bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh')"
+```
+
+[查看一键安装脚本](https://raw.githubusercontent.com/jklolixxs/mypanel/main/install.sh) · [先审阅再执行](docs/install.md#先审阅再执行) · [手动或离线安装](docs/install.md#安装到目标-linux-主机)
+
+脚本会下载 **v2.1.0**，核对 SHA-256 并运行预检。安装需要 root 或 sudo 权限。安装包已包含 Node.js 和 Caddy。
+
+1. 在终端保存完整 HTTPS 地址、随机入口、管理员账号和一次性密码。请勿公开终端输出。
+2. 通过 SSH 核对[自签证书指纹](docs/install.md#证书信任)，再打开完整地址登录。只访问根路径会返回 404。
+3. 进入 **面板设置 → 安全与会话** 开启[两步验证](docs/guide.md#两步验证)。Docker 管理和主机管理默认关闭，按需[单独启用](docs/install.md#启用管理功能)。
+
+使用 `sudo bash /opt/mypanel/app/install status` 查看安装状态。也可以从[发行页](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0)下载压缩包和校验文件，再传到离线主机。
+
+需要联动时请先按[部署说明](docs/openresty-xray.md#部署)准备单独的 OpenResty 和 Xray。推荐 Debian 12 amd64。首次应用保持停止，默认只监听本机。业务 TCP 443 需独占，管理入口保持原高端口。
 
 <a href="https://github.com/jklolixxs/mypanel/tree/v2.1.0/preview">
   <picture>
@@ -25,48 +51,6 @@ mypanel 是面向个人 VPS 和单机服务的中文管理面板。打开概览�
 [网站管理](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/02-sites.png) · [数据库](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/03-database.png) · [应用商店](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/06-apps.png) · [手机界面](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/12-mobile.png) · [全部 37 张预览](https://github.com/jklolixxs/mypanel/tree/v2.1.0/preview)
 
 **2.1.0 新增 [OpenResty 与 Xray 联动](docs/openresty-xray.md)**。在 **网站 → Xray 联动** 中配置专用实例、校验、启停、查看脱敏事件并回滚到上一版。默认关闭，已有站点继续使用 Caddy。[联动状态](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/35-xray.png) · [配置表单](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/36-xray-editor.png) · [手机深色模式](https://github.com/jklolixxs/mypanel/blob/v2.1.0/preview/37-xray-mobile.png)
-
-## 快速安装
-
-适用于 **Linux x86_64、glibc、systemd 247+、OpenSSL 3**。离线包内含 Node.js 24.24.0 和 Caddy 2.11.9。安装面板无需 npm 或 Docker。其他环境请先看[依赖和安装条件](docs/install.md#安装到目标-linux-主机)。
-
-> [!IMPORTANT]
-> 新装后面板立即监听所有 IPv4 接口。请先限制安全组和防火墙入站访问，保留 SSH 通道。安装后只向可信管理地址开放实际分配的端口。已有实例请按[升级和回退](docs/install.md#升级和回退)操作。
-
-在 VPS 的交互式 Bash 终端中运行下面的命令。按提示输入管理域名或 IPv4 地址。脚本会在当前用户的主目录创建独立目录，下载固定版本，核对 SHA-256 并执行安装预检。最后一步需要 root 权限。
-
-```bash
-(
-  set -eu
-  umask 077
-  read -r -p '管理域名或 IPv4 地址（不含协议和端口）> ' host </dev/tty
-  test -n "$host"
-  work=$(mktemp -d "$HOME/mypanel-v2.1.0.XXXXXXXX")
-  cd "$work"
-  printf '安装文件保存在 %s\n' "$work"
-  file=mypanel-v2.1.0-linux-x64.tar.gz
-  url=https://github.com/jklolixxs/mypanel/releases/download/v2.1.0
-  curl -fL --proto '=https' --proto-redir '=https' --retry 3 -o "$file" "$url/$file"
-  sha=fe75fa38f7509513184104f8007c3704766de103f919969271a1079abd9390be
-  printf '%s  %s\n' "$sha" "$file" | sha256sum --check --strict -
-  tar -xzf "$file"
-  cd mypanel
-  bash install --dry-run --host "$host"
-  if [ "$(id -u)" -eq 0 ]; then
-    bash install --host "$host"
-  else
-    sudo bash install --host "$host"
-  fi
-)
-```
-
-1. 在终端保存完整 HTTPS 地址、随机入口、管理员账号和一次性密码。请勿公开终端输出。
-2. 通过 SSH 核对[自签证书指纹](docs/install.md#证书信任)，再打开完整地址登录。只访问根路径会返回 404。
-3. 进入 **面板设置 → 安全与会话** 开启[两步验证](docs/guide.md#两步验证)。Docker 管理和主机管理默认关闭，按需[单独启用](docs/install.md#启用管理功能)。
-
-使用 `sudo bash /opt/mypanel/app/install status` 查看安装状态。也可以从[发行页](https://github.com/jklolixxs/mypanel/releases/tag/v2.1.0)下载压缩包和校验文件，再传到离线主机。
-
-需要联动时请先按[部署说明](docs/openresty-xray.md#部署)准备单独的 OpenResty 和 Xray。推荐 Debian 12 amd64。首次应用保持停止，默认只监听本机。业务 TCP 443 需独占，管理入口保持原高端口。
 
 ## 可以做什么
 
