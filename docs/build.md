@@ -25,8 +25,8 @@ bash -n install
 shellcheck install
 bash install --dry-run --host panel.example.org
 
-python3 -I tests/bundle.py ../mypanel-v2-source.tar.gz
-python3 -I tests/bundle.py ../mypanel-v2-linux-x64.tar.gz \
+python3 -I tests/bundle.py ../mypanel-v2.0.1-source.tar.gz
+python3 -I tests/bundle.py ../mypanel-v2.0.1-linux-x64.tar.gz \
   --runtime /path/to/node-v24.24.0-linux-x64.tar.xz \
   --caddy /path/to/caddy_2.11.9_linux_amd64.tar.gz
 ```
@@ -41,7 +41,7 @@ python3 -I tests/bundle.py ../mypanel-v2-linux-x64.tar.gz \
 
 ```bash
 set -e
-for name in https lifecycle files operations alerts analytics db-table-unit tasks-target route-unit availability factor
+for name in https lifecycle files operations alerts analytics db-table-unit tasks-target route-unit availability factor usage db-backup-unit db-state-unit db-records-unit alert-missing usage-failures file-write-failures snapshot-failures dns-unit
 do
   node "tests/$name.mjs"
 done
@@ -52,6 +52,16 @@ done
 用同一 Playwright 环境执行 `MP_ENGINE=all node tests/factor-browser.cjs` 测试动态码启用、登录、再次确认与关闭。若设置 `MP_QR` 为本机 jsQR 1.4.0 模块的绝对路径，还会读取画布像素并解码二维码，核对其密钥与发行方。该工具只用于测试。
 
 通过 `MP_ENGINE=firefox node tests/docker-ui.cjs` 或 `MP_ENGINE=webkit node tests/docker-ui.cjs` 检查容器选择、取消、部分完成和键盘交互。它在空白页面中使用固定状态数据。真实容器与证书切换、可用性检查和故障恢复见 `tests/lab-daily.cjs`。
+
+界面时序问题用 `MP_ENGINE=all node tests/ui-reliability.cjs` 回归。可用 `MP_UI_CASE=UI-02` 等参数只运行其中一个场景。`docker-ui.cjs` 和 `sites-ui.cjs` 每次只接收一个引擎名。
+
+```bash
+for engine in chromium firefox webkit
+do
+  MP_ENGINE=$engine node tests/docker-ui.cjs
+  MP_ENGINE=$engine node tests/sites-ui.cjs
+done
+```
 
 ## Linux 隔离系统测试
 
@@ -69,6 +79,7 @@ sudo unshare --net python3 -I tests/systemd.py --isolated --bench
 - 更深入的测试使用一次性 Debian 12 QEMU 来宾，主机名 `mypanel-lab`。不少脚本会真实操作 Docker、UFW、SSH、DNS、libvirt 及数据库，**不得在业务服务器运行**。主机名检查只防止误用，无法替代环境隔离。
 - `tests/lab.py` 和 `tests/transition.py` 为专用夹具。前者通过伪终端取得临时凭据并保存在来宾 `/run` 下的 0600 文件，供同一测试使用。后者依赖已布置的 WordPress、站点、任务和 v1 安装包。测试结束需清除夹具和整台来宾。
 - `tests/sites.mjs` 需要 Caddy 路径。`docker.mjs`、`catalog.mjs`、`deploy.mjs`、`cms.mjs`、`cloud.mjs`、`remote.mjs` 和 `db-table.mjs` 依赖相应镜像和数据集。`host.mjs`、`usage.mjs lab`、`transfer.mjs` 依赖测试账号、测试用户 `example` 的一次性 SSH 密钥、系统组件和本机 DNS 解析服务。
+- 在同一专用来宾中，`node tests/db-redis-restore.mjs`、`node tests/db-mongo-restore.mjs` 和 `node tests/compose-lifecycle.mjs` 分别要求已有 `redis:7-alpine`、`mongo:7`、`nginx:alpine` 镜像。脚本创建临时容器、网络或卷，正常完成后自动清理。若进程中断，销毁测试来宾后重新准备。
 - `tests/lab-*.cjs` 和 `tests/gallery.cjs` 由 Windows 测试主机通过绑定回环的临时 SSH 转发操作该来宾。`MP_LAB` 指向隔离夹具目录，`MP_LAB_SSH_PORT` 是测试来宾映射到回环地址的 SSH 端口，默认 2222。脚本依赖运行中的测试主机、已知公钥及已有测试资源，不会自动下载或附送测试主机和私钥。测试过程不连接真实云端 DNS 账号。
 - `tests/bench-active.mjs` 在带有四个网站、四个数据库实例、八个容器的同一来宾上运行。每轮先强制刷新 Docker 清单，再读一次可复用的概览和主机指标。它会核对返回的对象数量，记录各部分响应时间，不输出登录数据。
 - `tests/gallery.cjs` 及 `tests/gallery-details.cjs` 分别生成 20 张主界面和 14 张操作细节截图。第二组中 DNS 记录只写来宾的本地清单，UFW 和 SSH 表单不提交实际变更。预览包独立分发。
@@ -79,7 +90,7 @@ sudo unshare --net python3 -I tests/systemd.py --isolated --bench
 在解压后的源码根目录执行。`--compare-tree` 要求这是同一份未经改动的源码。若只需要对比两种包装，可以省略该参数。
 
 ```bash
-python3 -I tests/release-check.py ../mypanel-v2-source.tar.gz ../mypanel-v2-linux-x64.tar.gz --compare-tree
+python3 -I tests/release-check.py ../mypanel-v2.0.1-source.tar.gz ../mypanel-v2.0.1-linux-x64.tar.gz --compare-tree
 ```
 
 检查器不执行包内文件，逐一核对旁边的 `.sha256`、成员类型和权限、安装清单、运行时格式、单元路径和本地文档链接。再对照两份包的全部同名文件，仅允许服务路径和清单不同。额外检查已知开发目录、本机路径、私钥文本和内嵌凭据的常见格式。此检查不能替代发布来源核验、人工复核和备份。

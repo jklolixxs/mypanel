@@ -1,17 +1,17 @@
-# mypanel 2.0.0
+# mypanel 2.0.1
 
 用于 Linux + systemd 的中文单机管理面板。首页显示实时资源、磁盘 I/O、网卡、应用和网站流量。可在浏览器中发布网站、配置证书和反向代理、运行应用、管理 Docker、操作四种数据库、管理文件、使用 SSH 终端并设置定时备份。
 
-[操作手册](docs/guide.md) · [实机验证](docs/verification.md) · [功能与边界](docs/scope.md) · [权限与数据](docs/security.md) · [构建和复测](docs/build.md) · [开源适配](NOTICE.md)
+[操作手册](docs/guide.md) · [2.0.0 验收记录](docs/verification.md) · [功能与边界](docs/scope.md) · [权限与数据](docs/security.md) · [构建和复测](docs/build.md) · [开源适配](NOTICE.md)
 
 **公网风险**  服务从首次启动就监听 `0.0.0.0`。请先在安全组和主机防火墙收紧入站规则，保留现有 SSH 通道，安装后仅对可信管理来源放行选中的单个 TCP 端口。脚本不会修改防火墙、现有站点或 Docker。随机入口和端口不能替代身份验证及访问控制。
 
 ## 安装到目标 Linux 主机
 
-推荐使用 `mypanel-v2-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
+推荐使用 `mypanel-v2.0.1-linux-x64.tar.gz` 和同名 `.sha256`。包内有固定版本的 Node.js 24.24.0 与 Caddy 2.11.9，可离线安装面板，无需 npm 或全局 Node。目标为 x86_64 Linux，要求能运行随包的 glibc 二进制。安装应用和数据库时，主机上的 Docker 要有可用镜像或可连接镜像仓库。
 
 - 基本依赖包括运行中的 systemd 247+、Bash、OpenSSL 3、GNU coreutils、grep、flock、getent、系统用户管理工具、`/usr/sbin/nologin` 和可信、可执行的 `/opt`。
-- `mypanel-v2-source.tar.gz` 不带 Linux 运行时。使用源码安装时需系统提供 `/usr/bin/node` 22.18 或更高版本。网站管理需要兼容的 `/usr/bin/caddy`，建议与离线包使用同一版本。缺少 Caddy 时源码版不启用网站服务。
+- `mypanel-v2.0.1-source.tar.gz` 不带 Linux 运行时。使用源码安装时需系统提供 `/usr/bin/node` 22.18 或更高版本。网站管理需要兼容的 `/usr/bin/caddy`，建议与离线包使用同一版本。缺少 Caddy 时源码版不启用网站服务。
 - 新装默认启动 HTTPS 管理服务和独立的网站服务。没有站点时 Caddy 只监听本机 Unix 套接字。脚本不会自动安装 Docker，也不接管已有网站、数据库或 Web 服务。升级 v1 请直接查看[升级和回退](#升级和回退)。
 
 1. 使用可信渠道传输压缩包和摘要，在管理员独占的新目录核对摘要。将摘要与另一个可信来源的发布值比对，同一来源的摘要只能检出文件损坏。不要直接运行网络脚本。
@@ -19,8 +19,8 @@
 
 ```bash
 set -e
-sha256sum -c mypanel-v2-linux-x64.tar.gz.sha256
-tar -xzf mypanel-v2-linux-x64.tar.gz
+sha256sum -c mypanel-v2.0.1-linux-x64.tar.gz.sha256
+tar -xzf mypanel-v2.0.1-linux-x64.tar.gz
 cd mypanel
 bash install --dry-run --host panel.example.org
 sudo bash install --host panel.example.org
