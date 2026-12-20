@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
-<title>mypanel 2.0 · 实机预览</title>
+<title>mypanel 2.1 · 界面预览</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f8;color:#152e49;font:14px/1.58 "Segoe UI","Microsoft YaHei",sans-serif}
 header{padding:13px clamp(16px,3vw,48px);display:flex;align-items:center;justify-content:space-between;gap:14px;color:white;background:#102b48}
@@ -29,7 +29,7 @@ footer{margin-top:16px;color:#526881;font-size:13px}footer p{margin:4px 0}.scree
 </style>
 </head>
 <body>
-<header><strong>mypanel<em>2.0</em></strong><small>Debian 12 · 测试机截图</small></header>
+<header><strong>mypanel<em>2.1</em></strong><small>隔离测试环境 · 界面预览</small></header>
 <main>
 <nav aria-label="功能截图">
 <h2>面板与概览</h2>
@@ -70,10 +70,14 @@ footer{margin-top:16px;color:#526881;font-size:13px}footer p{margin:4px 0}.scree
 <a href="10-tasks.png" data-caption="定时巡检、网站检查与执行记录"><span>32</span>计划任务</a>
 <a href="31-reports.png" data-caption="24 小时内的资源采样与峰值"><span>33</span>运维报表</a>
 <a href="32-alerts.png" data-caption="在面板设置中调整资源告警"><span>34</span>告警阈值</a>
+<h2>OpenResty 与 Xray</h2>
+<a href="35-xray.png" data-caption="查看入站、独立管理入口、版本和运行日志"><span>35</span>Xray 联动</a>
+<a href="36-xray-editor.png" data-caption="先校验证书、端口和入站参数，再确认应用"><span>36</span>联动配置</a>
+<a href="37-xray-mobile.png" data-caption="在手机上查看服务状态和配置版本"><span>37</span>手机联动页</a>
 </nav>
 <figure>
 <figcaption>
-  <div aria-live="polite"><div class="notes"><span id="position">01 / 34</span><h1>概览</h1></div><p id="caption">资源计数、主机状态、流量和站点响应</p></div>
+  <div aria-live="polite"><div class="notes"><span id="position">01 / 37</span><h1>概览</h1></div><p id="caption">资源计数、主机状态、流量和站点响应</p></div>
   <div class="actions">
     <a id="open" href="01-home.png" target="_blank" rel="noopener">查看原图 ↗</a>
     <button type="button" id="prev" aria-label="上一张" title="上一张">‹</button>
@@ -81,7 +85,7 @@ footer{margin-top:16px;color:#526881;font-size:13px}footer p{margin:4px 0}.scree
   </div>
 </figcaption>
 <a class="screen" href="01-home.png" target="_blank" rel="noopener" aria-label="在新标签中查看原图"><img src="01-home.png" alt="概览"></a>
-<footer><p>按左右方向键切换，点击截图可查看原图。实际管理操作请登录已安装的面板。</p><p>截图来自隔离测试环境，账号、地址和部分资源编号已替换为示例值。请求错误率包含故障与恢复测试产生的请求，不代表其他主机状态。</p></footer>
+<footer><p>按左右方向键切换，点击截图可查看原图。实际管理操作请登录已安装的面板。</p><p>前 34 张为 2.0 测试机截图。第 35–37 张使用 2.1 真实页面与模拟进程状态。账号、地址及编号均为示例。请求错误率含故障与恢复测试产生的请求。</p></footer>
 </figure>
 </main>
 <script>
@@ -98,7 +102,7 @@ function display(i){
  document.querySelector('#caption').textContent=a.dataset.caption;
  document.querySelector('#open').href=a.href;
  document.querySelector('.screen').href=a.href;
- document.title='mypanel 2.0 · '+title;
+ document.title='mypanel 2.1 · '+title;
  shot.src=a.href;shot.alt=title;
  if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=a.offsetLeft-nav.clientWidth/2+a.clientWidth/2;
  else if(a.offsetTop<nav.scrollTop||a.offsetTop+a.offsetHeight>nav.scrollTop+nav.clientHeight)nav.scrollTop=a.offsetTop-80;
