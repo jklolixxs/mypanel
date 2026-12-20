@@ -633,6 +633,8 @@ function monitor(m, history, full) {
         try {
           const points = await api('monitor.series', { range: key });
           if (seq === serial) {
+            // Refreshes started while the range picker was loading still requested the old range.
+            serial++;
             range = key;
             data = points;
             device = '*';

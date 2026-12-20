@@ -58,6 +58,34 @@ async function suite({ browser, manager, url, user, password }) {
   await login(p, url, user, password);
   await ready('home');
 
+  const originalSeries = manager.monitor.series;
+  manager.monitor.series = async (range) => [
+    { at: Date.now() - 60000, cpu: 7, mem: 15 },
+    { at: Date.now(), cpu: range === 'hour' ? 77 : 11, mem: 15 },
+  ];
+  await click('详细监控');
+  await ready('monitor');
+  await click('CPU 与内存');
+  const period = p.getByLabel('时间范围', { exact: true });
+  const hour = delay('monitor.series', 'hour');
+  const live = delay('monitor.series', 'live');
+  await period.selectOption('hour');
+  await hour.started;
+  await refresh.click();
+  await live.started;
+  await hour.release();
+  await p.locator('[aria-label="时间范围"]:enabled').waitFor();
+  await live.release();
+  await refreshDone();
+  assert.equal(await period.inputValue(), 'hour');
+  const chart = p.locator('.monitor-pane canvas');
+  await chart.press('End');
+  assert.match(await p.locator('.hover-data').innerText(), /77%/);
+  pass('a delayed live refresh cannot overwrite the selected hour of history');
+  manager.monitor.series = originalSeries;
+  await click('概览');
+  await ready('home');
+
   const sessionRead = delay('home.metrics');
   await refresh.click();
   await sessionRead.started;
