@@ -328,6 +328,48 @@ try {
   console.log(
     'PASS serialized replacement, old-key retention, offline rebind, activation and public-only data',
   );
+
+  const reserved = await save({ name: 'reserved', domains: 'reserved.test', port: 19189 });
+  await web.sites('toggle', { id: reserved.id });
+  const peerSite = { name: 'plain', domains: 'plain.test', port: 19182 };
+  const manual = { tls: 'manual', cert: imported.id };
+  for (const proxy of [{ routes: [api] }, { type: 'proxy', targets: api.target }]) {
+    const current = await save({ id, ...manual, ...proxy });
+    try {
+      Date.now = () => imported.from - 1000;
+      await assert.rejects(save(peerSite), /尚未生效/);
+      Date.now = () => imported.until + 1000;
+      const plain = await save(peerSite);
+      await save({ ...peerSite, id: plain.id, gzip: false });
+      await web.sites('toggle', { id: plain.id });
+      assert.ok((await web.sites('toggle', { id: plain.id })).active);
+      assert.deepEqual(web.list().find((s) => s.id === id), current);
+      const beforeRejects = loads;
+      await assert.rejects(save({ ...peerSite, id: plain.id, port: 19189 }), /监听端口/);
+      await assert.rejects(web.sites('toggle', { id: reserved.id }), /监听端口/);
+      await assert.rejects(save({ ...peerSite, name: 'duplicate' }), /同一域名和端口/);
+      await assert.rejects(save({ ...manual, name: 'newbinding', port: 19445, allowExpired: true }), /已过期/);
+      await assert.rejects(save({ ...manual, id, ...proxy, gzip: false }), /已过期/);
+      await assert.rejects(web.sites('toggle', { id: dormant.id }), /已过期/);
+      assert.equal(loads, beforeRejects);
+      await web.sites('delete', { id: plain.id });
+    } finally {
+      Date.now = now;
+    }
+  }
+  console.log('PASS expired proxies permit unrelated sites while binding and port checks stay active');
+
+  const activeCrt = web.certificate(imported.id).crt;
+  const activePem = fs.readFileSync(activeCrt);
+  try {
+    // A different valid certificate for the same domain is not the original binding.
+    fs.copyFileSync(web.certificate(renewed.id).crt, activeCrt);
+    await assert.rejects(save({ ...manual, name: 'newbinding', port: 19445 }), /指纹/);
+    await assert.rejects(save(peerSite), /指纹/);
+  } finally {
+    fs.writeFileSync(activeCrt, activePem);
+  }
+  console.log('PASS a changed certificate cannot be bound or treated as an unchanged proxy');
 } finally {
   web.stop();
   fs.rmSync(root, { recursive: true, force: true });
